@@ -1,6 +1,8 @@
 # mocom_to_do_list
 
-Dikokop
+**GILA KAMU**
+
+**KAMU YANG GILA**
 
 ## Getting Started
 
