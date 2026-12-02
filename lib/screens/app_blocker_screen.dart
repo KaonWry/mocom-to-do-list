@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../dialogs/pick_ransom_app_dialog.dart';
+import '../dialogs/sphinx_preview_dialog.dart';
+import '../services/ai_service.dart';
 import '../services/app_blocker_service.dart';
 
 class AppBlockerScreen extends StatefulWidget {
@@ -27,6 +29,8 @@ class _AppBlockerScreenState extends State<AppBlockerScreen>
   bool _isAppsLocked = false;
   BlockerPermissionsStatus _permissions = const BlockerPermissionsStatus();
   List<BlockerAppInfo> _ransomApps = [];
+  Map<String, dynamic>? _cachedSphinx;
+  bool _isRefreshingSphinx = false;
 
   @override
   void initState() {
@@ -60,14 +64,172 @@ class _AppBlockerScreenState extends State<AppBlockerScreen>
     final permissions = await widget.blockerService.getPermissionsStatus();
     final blockerState = await widget.blockerService.getBlockerState();
     final blockedApps = await widget.blockerService.getBlockedAppsInfo();
+    final cachedSphinx = await AiService.getCachedSphinxQuestion();
 
     if (!mounted) return;
     setState(() {
       _permissions = permissions;
       _isAppsLocked = blockerState.isAppsLocked;
       _ransomApps = blockedApps;
+      _cachedSphinx = cachedSphinx;
       _isLoading = false;
     });
+  }
+
+  Future<void> _refreshSphinxQuestion() async {
+    if (_isRefreshingSphinx) return;
+    setState(() {
+      _isRefreshingSphinx = true;
+    });
+    final fresh = await AiService.prefetchSphinxQuestion();
+    if (!mounted) return;
+    setState(() {
+      _cachedSphinx = fresh;
+      _isRefreshingSphinx = false;
+    });
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Soal Sphinx baru berhasil disiapkan untuk Lock Overlay!'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Widget _buildSphinxCard() {
+    const sphinxColor = Color(0xFF9D7BFF);
+    final hasCached = _cachedSphinx != null;
+    final previewQuestion = _cachedSphinx?['question']?.toString();
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C202B),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: sphinxColor.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: sphinxColor.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.psychology_alt_rounded,
+                  color: sphinxColor,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'SPHINX GATE CHALLENGE',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.6,
+                        color: sphinxColor,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      hasCached
+                          ? 'Soal teka-teki siap di Lock Overlay (akses darurat 2 menit jika benar).'
+                          : 'Belum ada cache soal. Tekan Perbarui untuk prefetch.',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (previewQuestion != null && previewQuestion.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF11131A),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                'Cache aktif: "$previewQuestion"',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: Colors.white60,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed:
+                      _isRefreshingSphinx ? null : _refreshSphinxQuestion,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: sphinxColor,
+                    side: BorderSide(color: sphinxColor.withValues(alpha: 0.5)),
+                  ),
+                  icon: _isRefreshingSphinx
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: sphinxColor,
+                          ),
+                        )
+                      : const Icon(Icons.refresh_rounded, size: 16),
+                  label: Text(
+                    _isRefreshingSphinx ? 'Memuat...' : 'Perbarui Soal',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () async {
+                    await showSphinxChallengeDialog(context);
+                    final latest = await AiService.getCachedSphinxQuestion();
+                    if (mounted) {
+                      setState(() {
+                        _cachedSphinx = latest;
+                      });
+                    }
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: sphinxColor,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.quiz_outlined, size: 16),
+                  label: const Text(
+                    'Uji Sphinx',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _addRansomApp() async {
@@ -284,6 +446,8 @@ class _AppBlockerScreenState extends State<AppBlockerScreen>
             padding: const EdgeInsets.all(16),
             children: [
                 _buildStatusCard(),
+                const SizedBox(height: 12),
+                _buildSphinxCard(),
                 if (!_permissions.isReady ||
                     !_permissions.canScheduleExactAlarms) ...[
                   const SizedBox(height: 20),

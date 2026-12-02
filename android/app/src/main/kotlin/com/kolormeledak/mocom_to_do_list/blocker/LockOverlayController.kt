@@ -15,8 +15,11 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.kolormeledak.mocom_to_do_list.MainActivity
 
@@ -28,9 +31,9 @@ object LockOverlayController {
     @Volatile
     var isMainActivityResumed: Boolean = false
 
-    private class BlockerOverlayLayout(context: Context) : LinearLayout(context)
+    private class BlockerOverlayLayout(context: Context) : FrameLayout(context)
 
-    fun show(context: Context, blockedAppLabel: String) {
+    fun show(context: Context, blockedAppLabel: String, blockedPackage: String = "") {
         val appContext = context.applicationContext
         mainHandler.post {
             if (isMainActivityResumed) return@post
@@ -41,7 +44,7 @@ object LockOverlayController {
             val windowManager =
                 appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
-            val view = buildOverlayView(appContext, blockedAppLabel)
+            val view = buildOverlayView(appContext, blockedAppLabel, blockedPackage)
             val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             } else {
@@ -103,12 +106,16 @@ object LockOverlayController {
         ).toInt()
     }
 
-    private fun buildOverlayView(context: Context, blockedAppLabel: String): View {
+    private fun buildOverlayView(
+        context: Context,
+        blockedAppLabel: String,
+        blockedPackage: String,
+    ): View {
+        val sphinx = BlockerStorage.getSphinxQuestion(context)
+        val failedTitles = BlockerStorage.getFailedQuestTitles(context)
+
         val root = BlockerOverlayLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
             setBackgroundColor(Color.parseColor("#FF11131A"))
-            setPadding(dp(context, 24), dp(context, 32), dp(context, 24), dp(context, 32))
             isFocusableInTouchMode = true
             requestFocus()
             setOnKeyListener { _, keyCode, event ->
@@ -121,62 +128,221 @@ object LockOverlayController {
             }
         }
 
+        val scrollView = ScrollView(context).apply {
+            isFillViewport = true
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+
+        val scrollContainer = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(context, 20), dp(context, 28), dp(context, 20), dp(context, 28))
+        }
+
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(context, 24), dp(context, 28), dp(context, 24), dp(context, 24))
+            setPadding(dp(context, 20), dp(context, 24), dp(context, 20), dp(context, 20))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#FF1C202B"))
                 cornerRadius = dp(context, 20).toFloat()
-                setStroke(dp(context, 2), Color.parseColor("#FFE63946"))
+                setStroke(dp(context, 2), Color.parseColor("#889D7BFF"))
             }
+            alpha = 0f
+            translationY = dp(context, 28).toFloat()
         }
 
         val badge = TextView(context).apply {
-            text = "AKSES DISITA SEBAGAI SANDERA"
-            setTextColor(Color.parseColor("#FFE63946"))
-            textSize = 11f
+            text = "UJIAN SPHINX PENJAGA GERBANG"
+            setTextColor(Color.parseColor("#FFC4B5FD"))
+            textSize = 10.5f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#26E63946"))
+                setColor(Color.parseColor("#269D7BFF"))
                 cornerRadius = dp(context, 99).toFloat()
+                setStroke(dp(context, 1), Color.parseColor("#669D7BFF"))
             }
         }
 
         val title = TextView(context).apply {
             text = "$blockedAppLabel Terkunci!"
             setTextColor(Color.WHITE)
-            textSize = 22f
+            textSize = 21f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(0, dp(context, 18), 0, dp(context, 10))
+            setPadding(0, dp(context, 14), 0, dp(context, 6))
         }
 
-        val failedTitles = BlockerStorage.getFailedQuestTitles(context)
-        val reasonSuffix = if (failedTitles.isNotEmpty()) {
-            "\n\nQuest gagal: ${failedTitles.take(2).joinToString(", ")}"
+        val reasonText = if (failedTitles.isNotEmpty()) {
+            "Quest gagal: ${failedTitles.take(2).joinToString(", ")}\n"
         } else {
             ""
         }
 
         val subtitle = TextView(context).apply {
             text =
-                "Kamu melewati tenggat waktu quest di Quest Rush. Selesaikan 1 quest aktif untuk membuka kunci semua aplikasi sandera.$reasonSuffix"
+                "${reasonText}Jawab teka-teki Sphinx untuk akses darurat 2 menit, atau buka Quest Rush untuk menuntaskan quest."
             setTextColor(Color.parseColor("#B3FFFFFF"))
-            textSize = 14f
+            textSize = 12.5f
             gravity = Gravity.CENTER
-            setLineSpacing(dp(context, 4).toFloat(), 1f)
-            setPadding(0, 0, 0, dp(context, 24))
+            setLineSpacing(dp(context, 3).toFloat(), 1f)
+            setPadding(0, 0, 0, dp(context, 14))
+        }
+
+        val riddleBox = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(context, 14), dp(context, 14), dp(context, 14), dp(context, 14))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#FF11131A"))
+                cornerRadius = dp(context, 14).toFloat()
+                setStroke(dp(context, 1), Color.parseColor("#26FFFFFF"))
+            }
+        }
+
+        val introView = TextView(context).apply {
+            text = "\"${sphinx.riddleIntro}\""
+            setTextColor(Color.parseColor("#FFC4B5FD"))
+            textSize = 12f
+            setTypeface(null, Typeface.ITALIC)
+            setLineSpacing(dp(context, 3).toFloat(), 1f)
+            setPadding(0, 0, 0, dp(context, 8))
+        }
+
+        val questionView = TextView(context).apply {
+            text = sphinx.question
+            setTextColor(Color.WHITE)
+            textSize = 14.5f
+            typeface = Typeface.DEFAULT_BOLD
+            setLineSpacing(dp(context, 3).toFloat(), 1f)
+        }
+
+        riddleBox.addView(introView)
+        riddleBox.addView(questionView)
+
+        val feedbackText = TextView(context).apply {
+            visibility = View.GONE
+            textSize = 12f
+            setLineSpacing(dp(context, 3).toFloat(), 1f)
+            setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10))
+        }
+
+        val tempUnlockButton = Button(context).apply {
+            visibility = View.GONE
+            text = "Masuk ke $blockedAppLabel (2 Menit)"
+            isAllCaps = false
+            setTextColor(Color.BLACK)
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(context, 16), dp(context, 13), dp(context, 16), dp(context, 13))
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#FF22C55E"))
+                cornerRadius = dp(context, 12).toFloat()
+            }
+            setOnClickListener {
+                if (blockedPackage.isNotEmpty()) {
+                    BlockerStorage.setTemporaryUnlock(context, blockedPackage, 120_000L)
+                }
+                hide(context)
+            }
+        }
+
+        val optionButtons = mutableListOf<Button>()
+        var hasAnswered = false
+
+        val optionsContainer = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(context, 12), 0, dp(context, 6))
+        }
+
+        sphinx.options.forEachIndexed { idx, optionText ->
+            val label = ('A' + idx)
+            val optBtn = Button(context).apply {
+                text = "$label. $optionText"
+                isAllCaps = false
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                setTextColor(Color.WHITE)
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#FF11131A"))
+                    cornerRadius = dp(context, 12).toFloat()
+                    setStroke(dp(context, 1), Color.parseColor("#33FFFFFF"))
+                }
+                setOnClickListener {
+                    if (hasAnswered) return@setOnClickListener
+                    hasAnswered = true
+
+                    optionButtons.forEachIndexed { bIdx, btn ->
+                        btn.isEnabled = false
+                        when {
+                            bIdx == sphinx.correctIndex -> {
+                                btn.setTextColor(Color.parseColor("#FF86EFAC"))
+                                btn.background = GradientDrawable().apply {
+                                    setColor(Color.parseColor("#2622C55E"))
+                                    cornerRadius = dp(context, 12).toFloat()
+                                    setStroke(dp(context, 2), Color.parseColor("#FF22C55E"))
+                                }
+                            }
+                            bIdx == idx -> {
+                                btn.setTextColor(Color.parseColor("#FFFCA5A5"))
+                                btn.background = GradientDrawable().apply {
+                                    setColor(Color.parseColor("#26E63946"))
+                                    cornerRadius = dp(context, 12).toFloat()
+                                    setStroke(dp(context, 2), Color.parseColor("#FFE63946"))
+                                }
+                            }
+                            else -> {
+                                btn.alpha = 0.5f
+                            }
+                        }
+                    }
+
+                    val isCorrect = idx == sphinx.correctIndex
+                    feedbackText.visibility = View.VISIBLE
+                    if (isCorrect) {
+                        feedbackText.text =
+                            "Benar! Gerbang terbuka sementara (2 menit).\n${sphinx.explanation}"
+                        feedbackText.setTextColor(Color.parseColor("#FF86EFAC"))
+                        feedbackText.background = GradientDrawable().apply {
+                            setColor(Color.parseColor("#2622C55E"))
+                            cornerRadius = dp(context, 12).toFloat()
+                            setStroke(dp(context, 1), Color.parseColor("#8822C55E"))
+                        }
+                        if (blockedPackage.isNotEmpty()) {
+                            tempUnlockButton.visibility = View.VISIBLE
+                        }
+                    } else {
+                        feedbackText.text =
+                            "Jawaban Salah! Gerbang tetap terkunci.\n${sphinx.explanation}"
+                        feedbackText.setTextColor(Color.parseColor("#FFFCA5A5"))
+                        feedbackText.background = GradientDrawable().apply {
+                            setColor(Color.parseColor("#26E63946"))
+                            cornerRadius = dp(context, 12).toFloat()
+                            setStroke(dp(context, 1), Color.parseColor("#88E63946"))
+                        }
+                    }
+                }
+            }
+
+            val optParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                bottomMargin = dp(context, 8)
+            }
+            optionButtons.add(optBtn)
+            optionsContainer.addView(optBtn, optParams)
         }
 
         val openQuestRushButton = Button(context).apply {
             text = "Buka Quest Rush & Selesaikan Quest"
             isAllCaps = false
             setTextColor(Color.BLACK)
-            textSize = 14f
+            textSize = 13.5f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14))
+            setPadding(dp(context, 16), dp(context, 13), dp(context, 16), dp(context, 13))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#FFFFB703"))
                 cornerRadius = dp(context, 12).toFloat()
@@ -199,7 +365,7 @@ object LockOverlayController {
             isAllCaps = false
             setTextColor(Color.parseColor("#B3FFFFFF"))
             textSize = 13f
-            setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12))
+            setPadding(dp(context, 16), dp(context, 11), dp(context, 16), dp(context, 11))
             background = GradientDrawable().apply {
                 setColor(Color.TRANSPARENT)
                 cornerRadius = dp(context, 12).toFloat()
@@ -210,29 +376,51 @@ object LockOverlayController {
             }
         }
 
-        val primaryParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply {
-            bottomMargin = dp(context, 10)
-        }
-
-        val secondaryParams = LinearLayout.LayoutParams(
+        val fullWidthParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
         )
+
+        val spacedFullWidthParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply {
+            bottomMargin = dp(context, 8)
+        }
 
         card.addView(badge)
         card.addView(title)
         card.addView(subtitle)
-        card.addView(openQuestRushButton, primaryParams)
-        card.addView(homeButton, secondaryParams)
+        card.addView(riddleBox, fullWidthParams)
+        card.addView(optionsContainer, fullWidthParams)
+        card.addView(feedbackText, spacedFullWidthParams)
+        card.addView(tempUnlockButton, spacedFullWidthParams)
+        card.addView(openQuestRushButton, spacedFullWidthParams)
+        card.addView(homeButton, fullWidthParams)
 
-        val cardParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
+        scrollContainer.addView(card, fullWidthParams)
+        scrollView.addView(
+            scrollContainer,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+            ),
         )
-        root.addView(card, cardParams)
+        root.addView(
+            scrollView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            ),
+        )
+
+        card.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(300L)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+
         return root
     }
 

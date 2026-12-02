@@ -87,11 +87,28 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
   ];
 
   static String? _getApiKey() {
+    if (!dotenv.isInitialized) return null;
     final key = dotenv.env['GEMINI_API_KEY']?.trim();
     if (key == null || key.isEmpty || key == _placeholderApiKey) {
       return null;
     }
     return key;
+  }
+
+  /// Membaca soal Sphinx yang sudah tersimpan di SharedPreferences (jika valid).
+  static Future<Map<String, dynamic>?> getCachedSphinxQuestion() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final rawJson = prefs.getString(cachedSphinxQuestionKey);
+      if (rawJson == null || rawJson.trim().isEmpty) return null;
+      final parsed = jsonDecode(rawJson);
+      if (parsed is Map<String, dynamic> && _isValidSphinxMap(parsed)) {
+        return parsed;
+      }
+    } catch (_) {
+      // Abaikan jika JSON cache korup
+    }
+    return null;
   }
 
   /// Mengirim riwayat percakapan ke persona Sage dengan menyuntikkan [gameStateContext]

@@ -68,7 +68,8 @@ class DeadlineAlarmReceiver : BroadcastReceiver() {
             if (fgPkg != null &&
                 fgPkg != context.packageName &&
                 BlockerStorage.isAppsLocked(context) &&
-                BlockerStorage.getBlockedPackages(context).contains(fgPkg)
+                BlockerStorage.getBlockedPackages(context).contains(fgPkg) &&
+                !BlockerStorage.isTemporarilyUnlocked(context, fgPkg)
             ) {
                 val label = try {
                     val info = context.packageManager.getApplicationInfo(fgPkg, 0)
@@ -76,7 +77,7 @@ class DeadlineAlarmReceiver : BroadcastReceiver() {
                 } catch (_: PackageManager.NameNotFoundException) {
                     fgPkg
                 }
-                LockOverlayController.show(context, label)
+                LockOverlayController.show(context, label, fgPkg)
             }
         }
     }

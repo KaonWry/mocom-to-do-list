@@ -8,14 +8,17 @@ import 'dialogs/add_quest_dialog.dart';
 import 'dialogs/boss_defeated_dialog.dart';
 import 'dialogs/confirm_quest_dialog.dart';
 import 'dialogs/punishment_dialog.dart';
+import 'dialogs/sage_chat_sheet.dart';
 import 'models/boss_profile.dart';
 import 'models/quest.dart';
 import 'screens/app_blocker_screen.dart';
 import 'screens/arena_tab.dart';
 import 'screens/history_tab.dart';
 import 'screens/shop_tab.dart';
+import 'services/ai_service.dart';
 import 'services/app_blocker_service.dart';
 import 'services/storage_service.dart';
+import 'utils/formatters.dart';
 
 export 'models/boss_profile.dart';
 export 'models/quest.dart';
@@ -107,6 +110,7 @@ class _MainGameShellState extends State<MainGameShell>
   Timer? _spinTimer;
   Timer? _deadlineTicker;
   final Random _random = Random();
+  final List<Map<String, String>> _sageChatHistory = [];
 
   @override
   void initState() {
@@ -178,6 +182,7 @@ class _MainGameShellState extends State<MainGameShell>
       _isLoading = false;
     });
     _appBlockerService.syncEarliestDeadline(_quests);
+    unawaited(AiService.prefetchSphinxQuestion());
   }
 
   Future<void> _refreshBlockerState() async {
@@ -202,6 +207,7 @@ class _MainGameShellState extends State<MainGameShell>
     if (_isLoading) return;
     _storageService.saveQuests(_quests);
     _appBlockerService.syncEarliestDeadline(_quests);
+    unawaited(AiService.prefetchSphinxQuestion());
   }
 
   void _saveGameState() {
@@ -268,6 +274,7 @@ class _MainGameShellState extends State<MainGameShell>
     final shouldLockApps = _blockedAppsCount > 0;
     if (shouldLockApps) {
       _appBlockerService.lockApps(expiredQuests.map((q) => q.title).toList());
+      unawaited(AiService.prefetchSphinxQuestion());
     }
 
     setState(() {
@@ -439,6 +446,7 @@ class _MainGameShellState extends State<MainGameShell>
     _saveGameState();
     if (unlockedApps) {
       _appBlockerService.unlockApps();
+      unawaited(AiService.prefetchSphinxQuestion());
     }
 
     if (_bossCurrentHp == 0) {
@@ -571,6 +579,38 @@ class _MainGameShellState extends State<MainGameShell>
       });
       _saveQuests();
     }
+  }
+
+  String _buildSageGameStateContext() {
+    final now = DateTime.now();
+    final activeQuests = _quests.where((q) => q.isActive).toList();
+    final questSummary = activeQuests.isEmpty
+        ? '- Tidak ada quest aktif saat ini.'
+        : activeQuests
+              .map((q) {
+                final isCrit = q.id == _lockedQuestId ? ' [CRIT 1.5x]' : '';
+                final remaining = formatRemainingTime(q.deadline);
+                return '- ${q.title} (${q.difficulty.label}, ${_calculateDamage(q)} DMG, tenggat: $remaining)$isCrit';
+              })
+              .join('\n');
+
+    return '''
+Waktu sekarang: ${formatDateTime(now)}
+Hero Level: $_playerLevel (XP: $_playerXp/$_xpToNextLevel), Gold: $_gold G
+Senjata: Lv.$_weaponLevel (+$_bonusWeaponDamage DMG), Rage 2x: ${_isRageActive ? 'Aktif' : 'Tidak'}, Wisdom 2x: ${_isWisdomActive ? 'Aktif' : 'Tidak'}
+Boss Saat Ini: ${_currentBoss.name} Lv.$_bossLevel (Sisa Life Points Boss: $_bossCurrentHp/$_bossMaxHp)
+Status App Blocker: ${_isAppsLocked ? 'TERKUNCI ($_blockedAppsCount aplikasi sandera)' : 'Aman'}
+Daftar Quest Aktif (${activeQuests.length}):
+$questSummary
+''';
+  }
+
+  Future<void> _openSageChat() async {
+    await showSageChatSheet(
+      context,
+      chatHistory: _sageChatHistory,
+      gameStateContextBuilder: _buildSageGameStateContext,
+    );
   }
 
   @override
@@ -732,15 +772,35 @@ class _MainGameShellState extends State<MainGameShell>
         ],
       ),
       floatingActionButton: _selectedTabIndex == 0
-          ? FloatingActionButton.extended(
-              onPressed: _openAddQuestDialog,
-              backgroundColor: const Color(0xFFFFB703),
-              foregroundColor: Colors.black,
-              icon: const Icon(Icons.add),
-              label: const Text(
-                'Quest Baru',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                FloatingActionButton.extended(
+                  heroTag: 'sage_fab',
+                  onPressed: _openSageChat,
+                  backgroundColor: const Color(0xFF9D7BFF),
+                  foregroundColor: Colors.white,
+                  elevation: 4,
+                  icon: const Icon(Icons.auto_awesome, size: 18),
+                  label: const Text(
+                    'Tanya Sage',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                FloatingActionButton.extended(
+                  heroTag: 'add_quest_fab',
+                  onPressed: _openAddQuestDialog,
+                  backgroundColor: const Color(0xFFFFB703),
+                  foregroundColor: Colors.black,
+                  icon: const Icon(Icons.add),
+                  label: const Text(
+                    'Quest Baru',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
             )
           : null,
       bottomNavigationBar: NavigationBar(

@@ -60,9 +60,10 @@ class AppBlockerAccessibilityService : AccessibilityService() {
         BlockerStorage.checkAndTriggerMissedDeadline(this)
 
         if (BlockerStorage.isAppsLocked(this) &&
-            BlockerStorage.getBlockedPackages(this).contains(pkg)
+            BlockerStorage.getBlockedPackages(this).contains(pkg) &&
+            !BlockerStorage.isTemporarilyUnlocked(this, pkg)
         ) {
-            LockOverlayController.show(this, resolveAppName(pkg))
+            LockOverlayController.show(this, resolveAppName(pkg), pkg)
         } else {
             LockOverlayController.hide(this)
         }
@@ -75,9 +76,10 @@ class AppBlockerAccessibilityService : AccessibilityService() {
             return
         }
         if (BlockerStorage.isAppsLocked(this) &&
-            BlockerStorage.getBlockedPackages(this).contains(pkg)
+            BlockerStorage.getBlockedPackages(this).contains(pkg) &&
+            !BlockerStorage.isTemporarilyUnlocked(this, pkg)
         ) {
-            LockOverlayController.show(this, resolveAppName(pkg))
+            LockOverlayController.show(this, resolveAppName(pkg), pkg)
         } else {
             LockOverlayController.hide(this)
         }
