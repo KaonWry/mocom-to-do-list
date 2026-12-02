@@ -1,8 +1,8 @@
 # mocom_to_do_list
 
-## GILA KAMU
+**GILA KAMU**
 
-## **KAMU YANG GILA**
+**KAMU YANG GILA**
 
 ## Getting Started
 
