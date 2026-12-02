@@ -7,6 +7,8 @@ Future<void> showPunishmentDialog(
   required List<Quest> expiredQuests,
   required String bossName,
   required int bossMaxHp,
+  bool appsLocked = false,
+  int blockedAppsCount = 0,
 }) {
   return showDialog<void>(
     context: context,
@@ -74,6 +76,35 @@ Future<void> showPunishmentDialog(
               ],
             ),
           ),
+          if (appsLocked && blockedAppsCount > 0) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.orangeAccent.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.orangeAccent.withValues(alpha: 0.5),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.lock, color: Colors.orangeAccent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '$blockedAppsCount aplikasi sandera telah dikunci! Selesaikan 1 quest aktif untuk membukanya.',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.orangeAccent,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
       actions: [

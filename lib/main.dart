@@ -9,9 +9,11 @@ import 'dialogs/confirm_quest_dialog.dart';
 import 'dialogs/punishment_dialog.dart';
 import 'models/boss_profile.dart';
 import 'models/quest.dart';
+import 'screens/app_blocker_screen.dart';
 import 'screens/arena_tab.dart';
 import 'screens/history_tab.dart';
 import 'screens/shop_tab.dart';
+import 'services/app_blocker_service.dart';
 import 'services/storage_service.dart';
 
 export 'models/boss_profile.dart';
@@ -56,17 +58,25 @@ class QuestRouletteApp extends StatelessWidget {
 }
 
 class MainGameShell extends StatefulWidget {
-  const MainGameShell({super.key});
+  final AppBlockerService? appBlockerService;
+
+  const MainGameShell({super.key, this.appBlockerService});
 
   @override
   State<MainGameShell> createState() => _MainGameShellState();
 }
 
-class _MainGameShellState extends State<MainGameShell> {
+class _MainGameShellState extends State<MainGameShell>
+    with WidgetsBindingObserver {
   final StorageService _storageService = StorageService();
+  late final AppBlockerService _appBlockerService =
+      widget.appBlockerService ?? const AppBlockerService();
   bool _isLoading = true;
   int _selectedTabIndex = 0;
   List<Quest> _quests = [];
+  bool _isAppsLocked = false;
+  int _blockedAppsCount = 0;
+  bool _hasBlockerPermissions = false;
 
   final List<BossProfile> _bossRoster = defaultBossRoster;
 
@@ -98,6 +108,7 @@ class _MainGameShellState extends State<MainGameShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadSavedData();
 
     _deadlineTicker = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -107,14 +118,25 @@ class _MainGameShellState extends State<MainGameShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _spinTimer?.cancel();
     _deadlineTicker?.cancel();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_isLoading) {
+      _refreshBlockerState();
+      _checkDeadlines();
+    }
+  }
+
   Future<void> _loadSavedData() async {
     final loadedQuests = await _storageService.loadQuests();
     final loadedState = await _storageService.loadGameState();
+    final blockerState = await _appBlockerService.getBlockerState();
+    final permissions = await _appBlockerService.getPermissionsStatus();
 
     int totalDmg = loadedState.totalDamageDealt;
     if (totalDmg == 0) {
@@ -147,13 +169,36 @@ class _MainGameShellState extends State<MainGameShell> {
       _lockedQuestId = hasActiveLockedQuest ? loadedState.lockedQuestId : null;
       _critRollsUsed = loadedState.critRollsUsed;
       _totalDamageDealt = totalDmg;
+      _isAppsLocked = blockerState.isAppsLocked;
+      _blockedAppsCount = blockerState.blockedPackages.length;
+      _hasBlockerPermissions = permissions.isReady;
       _isLoading = false;
     });
+    _appBlockerService.syncEarliestDeadline(_quests);
+  }
+
+  Future<void> _refreshBlockerState() async {
+    final blockerState = await _appBlockerService.getBlockerState();
+    final permissions = await _appBlockerService.getPermissionsStatus();
+    if (!mounted) return;
+    setState(() {
+      _isAppsLocked = blockerState.isAppsLocked;
+      _blockedAppsCount = blockerState.blockedPackages.length;
+      _hasBlockerPermissions = permissions.isReady;
+    });
+  }
+
+  void _openAppBlockerTab() {
+    setState(() {
+      _selectedTabIndex = 3;
+    });
+    _refreshBlockerState();
   }
 
   void _saveQuests() {
     if (_isLoading) return;
     _storageService.saveQuests(_quests);
+    _appBlockerService.syncEarliestDeadline(_quests);
   }
 
   void _saveGameState() {
@@ -199,7 +244,7 @@ class _MainGameShellState extends State<MainGameShell> {
     if (_isLoading) return;
     final now = DateTime.now();
     final expiredQuests = _quests
-        .where((q) => q.isActive && now.isAfter(q.deadline))
+        .where((q) => !q.isDone && !q.isFailed && now.isAfter(q.deadline))
         .toList();
 
     if (expiredQuests.isEmpty) {
@@ -211,15 +256,22 @@ class _MainGameShellState extends State<MainGameShell> {
 
     for (final quest in expiredQuests) {
       quest.isFailed = true;
-      quest.finishedAt = now;
 
       if (_lockedQuestId == quest.id) {
         _lockedQuestId = null;
       }
     }
 
+    final shouldLockApps = _blockedAppsCount > 0;
+    if (shouldLockApps) {
+      _appBlockerService.lockApps(expiredQuests.map((q) => q.title).toList());
+    }
+
     setState(() {
       _bossCurrentHp = _bossMaxHp;
+      if (shouldLockApps) {
+        _isAppsLocked = true;
+      }
     });
     _saveQuests();
     _saveGameState();
@@ -231,6 +283,8 @@ class _MainGameShellState extends State<MainGameShell> {
       expiredQuests: expiredQuests,
       bossName: _currentBoss.name,
       bossMaxHp: _bossMaxHp,
+      appsLocked: shouldLockApps,
+      blockedAppsCount: _blockedAppsCount,
     );
   }
 
@@ -354,6 +408,8 @@ class _MainGameShellState extends State<MainGameShell> {
     final int finalDamage = _calculateDamage(quest);
     final int gainedXp = _calculateXp(quest);
 
+    final bool unlockedApps = _isAppsLocked;
+
     setState(() {
       quest.isDone = true;
       quest.finishedAt = DateTime.now();
@@ -365,6 +421,7 @@ class _MainGameShellState extends State<MainGameShell> {
 
       _isRageActive = false;
       _isWisdomActive = false;
+      _isAppsLocked = false;
 
       _playerXp += gainedXp;
       while (_playerXp >= _xpToNextLevel) {
@@ -377,9 +434,16 @@ class _MainGameShellState extends State<MainGameShell> {
     });
     _saveQuests();
     _saveGameState();
+    if (unlockedApps) {
+      _appBlockerService.unlockApps();
+    }
 
     if (_bossCurrentHp == 0) {
       _handleBossDefeated();
+    } else if (unlockedApps) {
+      _showFeedback(
+        'Quest selesai! Kunci aplikasi sandera dibuka (-$finalDamage DMG).',
+      );
     } else {
       _showFeedback(
         isCritical
@@ -613,6 +677,12 @@ class _MainGameShellState extends State<MainGameShell> {
             onSpinRoulette: _spinRoulette,
             onCompleteQuest: _confirmCompleteQuest,
             onDeleteQuest: (quest) {
+              if (quest.isFailed || DateTime.now().isAfter(quest.deadline)) {
+                _showFeedback(
+                  'Quest yang sudah melewati tenggat tidak bisa dihapus!',
+                );
+                return;
+              }
               setState(() {
                 if (_lockedQuestId == quest.id) {
                   _lockedQuestId = null;
@@ -623,6 +693,9 @@ class _MainGameShellState extends State<MainGameShell> {
               _saveGameState();
             },
             calculateDamage: _calculateDamage,
+            isAppsLocked: _isAppsLocked,
+            blockedAppsCount: _blockedAppsCount,
+            onOpenAppBlocker: _openAppBlockerTab,
           ),
           ShopTab(
             gold: _gold,
@@ -647,6 +720,12 @@ class _MainGameShellState extends State<MainGameShell> {
               _showFeedback('Riwayat quest dibersihkan.');
             },
           ),
+          AppBlockerScreen(
+            blockerService: _appBlockerService,
+            embedded: true,
+            externalAppsLocked: _isAppsLocked,
+            onStateChanged: _refreshBlockerState,
+          ),
         ],
       ),
       floatingActionButton: _selectedTabIndex == 0
@@ -669,6 +748,9 @@ class _MainGameShellState extends State<MainGameShell> {
           setState(() {
             _selectedTabIndex = index;
           });
+          if (index == 3) {
+            _refreshBlockerState();
+          }
         },
         destinations: [
           NavigationDestination(
@@ -693,6 +775,42 @@ class _MainGameShellState extends State<MainGameShell> {
             icon: Icon(Icons.history_outlined),
             selectedIcon: Icon(Icons.history, color: Color(0xFFFFB703)),
             label: 'History',
+          ),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: _isAppsLocked || _blockedAppsCount > 0,
+              backgroundColor: _isAppsLocked
+                  ? const Color(0xFFE63946)
+                  : (_hasBlockerPermissions
+                        ? const Color(0xFF4CAF50)
+                        : Colors.amber),
+              label: Text(
+                _isAppsLocked ? '!' : '$_blockedAppsCount',
+                style: const TextStyle(color: Colors.white),
+              ),
+              child: Icon(
+                _isAppsLocked ? Icons.lock_outline : Icons.settings_outlined,
+              ),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: _isAppsLocked || _blockedAppsCount > 0,
+              backgroundColor: _isAppsLocked
+                  ? const Color(0xFFE63946)
+                  : (_hasBlockerPermissions
+                        ? const Color(0xFF4CAF50)
+                        : Colors.amber),
+              label: Text(
+                _isAppsLocked ? '!' : '$_blockedAppsCount',
+                style: const TextStyle(color: Colors.white),
+              ),
+              child: Icon(
+                _isAppsLocked ? Icons.lock : Icons.settings,
+                color: _isAppsLocked
+                    ? const Color(0xFFE63946)
+                    : const Color(0xFFFFB703),
+              ),
+            ),
+            label: 'Settings',
           ),
         ],
       ),

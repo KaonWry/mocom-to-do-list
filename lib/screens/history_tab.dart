@@ -61,7 +61,7 @@ class HistoryTab extends StatelessWidget {
                       ),
                     ),
                     const Text(
-                      'Gagal',
+                      'Terlambat',
                       style: TextStyle(fontSize: 11, color: Colors.white60),
                     ),
                   ],
@@ -127,34 +127,30 @@ class HistoryTab extends StatelessWidget {
                     itemCount: historyQuests.length,
                     itemBuilder: (context, index) {
                       final quest = historyQuests[index];
-                      final isFailed = quest.isFailed;
+                      final wasOverdue = quest.isFailed;
 
                       return Card(
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
                           leading: Icon(
-                            isFailed ? Icons.cancel : Icons.check_circle,
-                            color: isFailed
-                                ? Colors.redAccent
+                            Icons.check_circle,
+                            color: wasOverdue
+                                ? Colors.orangeAccent
                                 : Colors.greenAccent,
                           ),
                           title: Text(
                             quest.title,
-                            style: TextStyle(
+                            style: const TextStyle(
                               decoration: TextDecoration.lineThrough,
-                              color: isFailed
-                                  ? Colors.redAccent.withValues(alpha: 0.85)
-                                  : Colors.white70,
+                              color: Colors.white70,
                             ),
                           ),
                           subtitle: Text(
-                            isFailed
-                                ? 'GAGAL (Lewat Tenggat) • Penalti: Reset HP Boss\nWaktu: ${formatDateTime(quest.finishedAt)}'
-                                : '${quest.difficulty.label} • -${quest.damageDealt ?? quest.difficulty.damage} DMG\nSelesai: ${formatDateTime(quest.finishedAt)}',
+                            '${quest.difficulty.label} • -${quest.damageDealt ?? quest.difficulty.damage} DMG${wasOverdue ? ' (Terlambat)' : ''}\nSelesai: ${formatDateTime(quest.finishedAt)}',
                             style: TextStyle(
                               fontSize: 11,
-                              color: isFailed
-                                  ? Colors.redAccent.withValues(alpha: 0.75)
+                              color: wasOverdue
+                                  ? Colors.orangeAccent.withValues(alpha: 0.85)
                                   : Colors.white54,
                             ),
                           ),

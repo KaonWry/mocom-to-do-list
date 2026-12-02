@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_blocker_description">Digunakan oleh Quest Rush untuk mendeteksi saat kamu membuka aplikasi sandera setelah melewati tenggat waktu quest, agar overlay kunci dapat ditampilkan.</string>
+</resources>

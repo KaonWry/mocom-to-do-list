@@ -53,7 +53,7 @@ class Quest {
     this.goldLost,
   });
 
-  bool get isActive => !isDone && !isFailed;
+  bool get isActive => !isDone;
 
   Map<String, dynamic> toMap() {
     return {

@@ -26,6 +26,9 @@ class ArenaTab extends StatelessWidget {
   final ValueChanged<Quest> onCompleteQuest;
   final ValueChanged<Quest> onDeleteQuest;
   final int Function(Quest) calculateDamage;
+  final bool isAppsLocked;
+  final int blockedAppsCount;
+  final VoidCallback? onOpenAppBlocker;
 
   const ArenaTab({
     super.key,
@@ -48,6 +51,9 @@ class ArenaTab extends StatelessWidget {
     required this.onCompleteQuest,
     required this.onDeleteQuest,
     required this.calculateDamage,
+    this.isAppsLocked = false,
+    this.blockedAppsCount = 0,
+    this.onOpenAppBlocker,
   });
 
   @override
@@ -80,6 +86,53 @@ class ArenaTab extends StatelessWidget {
             maxCritRolls: maxCritRolls,
             onSpin: onSpinRoulette,
           ),
+          if (isAppsLocked) ...[
+            const SizedBox(height: 10),
+            InkWell(
+              onTap: onOpenAppBlocker,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE63946).withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0xFFE63946).withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.lock,
+                      color: Color(0xFFE63946),
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        blockedAppsCount > 0
+                            ? '$blockedAppsCount aplikasi sandera terkunci! Selesaikan 1 quest untuk membuka.'
+                            : 'Aplikasi sandera terkunci! Selesaikan 1 quest untuk membuka.',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right,
+                      color: Colors.white60,
+                      size: 18,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -119,7 +172,8 @@ class ArenaTab extends StatelessWidget {
                       final remaining = quest.deadline.difference(
                         DateTime.now(),
                       );
-                      final isUrgent = remaining.inMinutes < 10;
+                      final isOverdue = quest.isFailed || remaining.isNegative;
+                      final isUrgent = isOverdue || remaining.inMinutes < 10;
 
                       return AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
@@ -148,13 +202,46 @@ class ArenaTab extends StatelessWidget {
                             ),
                             onPressed: () => onCompleteQuest(quest),
                           ),
-                          title: Text(
-                            quest.title,
-                            style: TextStyle(
-                              fontWeight: isLockedTarget
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                            ),
+                          title: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  quest.title,
+                                  style: TextStyle(
+                                    fontWeight: isLockedTarget
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                  ),
+                                ),
+                              ),
+                              if (isOverdue)
+                                Container(
+                                  margin: const EdgeInsets.only(left: 6),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.redAccent.withValues(
+                                      alpha: 0.2,
+                                    ),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: Colors.redAccent.withValues(
+                                        alpha: 0.6,
+                                      ),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'TERLAMBAT',
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.redAccent,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,7 +282,9 @@ class ArenaTab extends StatelessWidget {
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
-                                      'Tenggat: ${formatRemainingTime(quest.deadline)} (Penalti: Reset HP Boss)',
+                                      isOverdue
+                                          ? 'Waktu habis! Selesaikan untuk lanjut'
+                                          : 'Tenggat: ${formatRemainingTime(quest.deadline)} (Penalti: Reset HP Boss)',
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 11,
@@ -214,12 +303,21 @@ class ArenaTab extends StatelessWidget {
                           ),
                           isThreeLine: true,
                           trailing: IconButton(
-                            icon: const Icon(
-                              Icons.delete_outline,
+                            icon: Icon(
+                              isOverdue
+                                  ? Icons.lock_outline
+                                  : Icons.delete_outline,
                               size: 20,
-                              color: Colors.white38,
+                              color: isOverdue
+                                  ? Colors.redAccent.withValues(alpha: 0.45)
+                                  : Colors.white38,
                             ),
-                            onPressed: () => onDeleteQuest(quest),
+                            tooltip: isOverdue
+                                ? 'Quest terlambat tidak bisa dihapus'
+                                : 'Hapus quest',
+                            onPressed: isOverdue
+                                ? null
+                                : () => onDeleteQuest(quest),
                           ),
                         ),
                       );
