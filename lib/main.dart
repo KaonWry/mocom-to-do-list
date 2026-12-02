@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'dialogs/add_quest_dialog.dart';
 import 'dialogs/boss_defeated_dialog.dart';
@@ -20,7 +21,9 @@ export 'models/boss_profile.dart';
 export 'models/quest.dart';
 export 'services/storage_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await dotenv.load(fileName: ".env");
   runApp(const QuestRouletteApp());
 }
 
