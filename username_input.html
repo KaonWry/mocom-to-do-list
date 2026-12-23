@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChronoQuest — Eksplorasi Palet Onboarding</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Nunito (500, 600, 700, 800) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --studio-bg: #ECEBE7;
+      --studio-surface: #FFFFFF;
+      --studio-border: #D6D3CB;
+      --studio-ink: #1F2421;
+      --studio-muted: #5C605A;
+      --ease-crisp: cubic-bezier(0.22, 1, 0.36, 1);
+
+      /* Active phone palette defaults (Forest Journal) */
+      --p-canvas: #F4F5F0;
+      --p-surface: #FFFFFF;
+      --p-ink: #1F2D24;
+      --p-muted: #4A594F;
+      --p-helper: #55645A;
+      --p-placeholder: #6A756E;
+      --p-border-subtle: #E2E5DE;
+      --p-border-input: #BFC7BE;
+      --p-accent: #2F5D50;
+      --p-accent-hover: #254A3F;
+      --p-cta-text: #FFFFFF;
+      --p-soft-bg: #DCE8E2;
+      --p-soft-text: #23493E;
+      --p-disabled-bg: #E1E5DD;
+      --p-disabled-text: #5E6861;
+      --p-success: #245E47;
+      --p-error: #A63A34;
+      --p-focus-ring: rgba(47, 93, 80, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--studio-bg);
+      color: var(--studio-ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Crisp transitions */
+    .palette-transition {
+      transition: background-color 180ms var(--ease-crisp),
+                  color 180ms var(--ease-crisp),
+                  border-color 180ms var(--ease-crisp),
+                  box-shadow 180ms var(--ease-crisp);
+    }
+
+    /* Studio toolbar pills */
+    .toolbar-seg {
+      display: inline-flex;
+      background-color: #E0DED8;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid #D3D0C8;
+    }
+
+    .toolbar-seg button {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: #4E524D;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-crisp), color 160ms var(--ease-crisp);
+      white-space: nowrap;
+    }
+
+    .toolbar-seg button.is-active {
+      background-color: #FFFFFF;
+      color: #1F2421;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Realistic 412x884 mobile frame */
+    .phone-frame {
+      width: 412px;
+      height: 884px;
+      max-width: 100%;
+      background-color: var(--p-canvas);
+      color: var(--p-ink);
+      border-radius: 40px;
+      border: 8px solid #26292E;
+      box-shadow: 0 18px 42px rgba(24, 27, 24, 0.12), 0 2px 6px rgba(24, 27, 24, 0.06);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    @media (max-width: 460px) {
+      .phone-frame {
+        width: 100%;
+        height: min(840px, 92dvh);
+        border-radius: 30px;
+        border-width: 6px;
+      }
+    }
+
+    /* Username input styling */
+    .cq-input-wrap {
+      display: flex;
+      align-items: center;
+      height: 52px;
+      background-color: var(--p-surface);
+      border: 1.5px solid var(--p-border-input);
+      border-radius: 14px;
+      padding: 0 8px 0 14px;
+      transition: border-color 160ms var(--ease-crisp),
+                  box-shadow 160ms var(--ease-crisp),
+                  background-color 180ms var(--ease-crisp);
+    }
+
+    .cq-input-wrap:focus-within {
+      border-color: var(--p-accent);
+      box-shadow: 0 0 0 3px var(--p-focus-ring);
+    }
+
+    .cq-input-wrap.is-error,
+    .cq-input-wrap.is-error:focus-within {
+      border-color: var(--p-error);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-error) 18%, transparent);
+    }
+
+    .cq-input-wrap.is-valid:focus-within {
+      border-color: var(--p-success);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-success) 18%, transparent);
+    }
+
+    .cq-input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--p-ink);
+      padding: 0 4px;
+    }
+
+    .cq-input::placeholder {
+      color: var(--p-placeholder);
+      font-weight: 500;
+    }
+
+    /* Primary CTA button */
+    .cq-cta {
+      width: 100%;
+      height: 52px;
+      border-radius: 14px;
+      border: none;
+      background-color: var(--p-accent);
+      color: var(--p-cta-text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-crisp),
+                  color 160ms var(--ease-crisp),
+                  transform 90ms var(--ease-crisp);
+    }
+
+    .cq-cta:hover:not(:disabled) {
+      background-color: var(--p-accent-hover);
+    }
+
+    .cq-cta:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .cq-cta:disabled {
+      background-color: var(--p-disabled-bg);
+      color: var(--p-disabled-text);
+      cursor: not-allowed;
+    }
+
+    /* Adaptive Mobile Keyboard Mockup */
+    .kb-drawer {
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: max-height 220ms var(--ease-crisp),
+                  opacity 180ms var(--ease-crisp),
+                  transform 220ms var(--ease-crisp);
+      flex-shrink: 0;
+    }
+
+    .kb-drawer.is-open {
+      max-height: 250px;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .kb-surface-light {
+      background-color: #E3E5E8;
+      border-top: 1px solid #CFD2D6;
+    }
+
+    .kb-surface-dark {
+      background-color: #151921;
+      border-top: 1px solid #2A3240;
+    }
+
+    .kb-key {
+      height: 38px;
+      flex: 1;
+      min-width: 28px;
+      border-radius: 6px;
+      border: none;
+      font-family: 'Nunito', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 80ms ease;
+    }
+
+    .kb-surface-light .kb-key {
+      background-color: #FFFFFF;
+      color: #1E232A;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16);
+    }
+
+    .kb-surface-light .kb-key.is-fn {
+      background-color: #C8CDD3;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .kb-surface-dark .kb-key {
+      background-color: #2A3240;
+      color: #F0EDE6;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.38);
+    }
+
+    .kb-surface-dark .kb-key.is-fn {
+      background-color: #1E2430;
+      color: #B8BDC7;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Palette selector card */
+    .palette-card {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1.5px solid #E3E0D8;
+      background-color: #FFFFFF;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 150ms var(--ease-crisp), background-color 150ms var(--ease-crisp);
+    }
+
+    .palette-card:hover {
+      border-color: #B8B4AA;
+    }
+
+    .palette-card.is-selected {
+      border-color: #1F2421;
+      background-color: #F8F7F4;
+    }
+
+    /* Quick state buttons */
+    .state-btn {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #D8D4CC;
+      background-color: #FFFFFF;
+      color: #363A35;
+      cursor: pointer;
+      transition: all 140ms var(--ease-crisp);
+    }
+
+    .state-btn:hover {
+      border-color: #8A877F;
+    }
+
+    .state-btn.is-active {
+      background-color: #1F2421;
+      border-color: #1F2421;
+      color: #FFFFFF;
+    }
+
+    /* Compare mini card */
+    .compare-card {
+      cursor: pointer;
+      transition: transform 180ms var(--ease-crisp), border-color 180ms var(--ease-crisp);
+    }
+
+    .compare-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .compare-mini-phone {
+      border-radius: 24px;
+      border: 5px solid #26292E;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      aspect-ratio: 412 / 760;
+    }
+
+    /* Subtle confirmation fade */
+    .fade-swap {
+      animation: fadeSwap 180ms var(--ease-crisp);
+    }
+
+    @keyframes fadeSwap {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ========================================================= -->
+  <!-- TOP SLIM TOOLBAR                                          -->
+  <!-- ========================================================= -->
+  <header class="w-full border-b bg-[#F4F3EF]/90 backdrop-blur-sm sticky top-0 z-30" style="border-color: var(--studio-border);">
+    <div class="max-w-[1280px] mx-auto px-4 sm:px-6 h-[56px] flex items-center justify-between gap-3">
+      <!-- App Label -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-7 h-7 rounded-[8px] bg-[#1F2421] flex items-center justify-center shrink-0">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M7 3H17M7 21H17M8 3V6.5C8 8.8 10 10.6 12 12C14 10.6 16 8.8 16 6.5V3M8 21V17.5C8 15.2 10 13.4 12 12C14 13.4 16 15.2 16 17.5V21"
+                  stroke="#F4F3EF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="text-[13.5px] sm:text-[14px] font-extrabold tracking-[-0.01em] truncate" style="color: var(--studio-ink);">
+          ChronoQuest — Eksplorasi Palet Onboarding
+        </span>
+      </div>
+
+      <!-- Right Controls: View Mode + Language -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div class="toolbar-seg" role="tablist" aria-label="Mode tampilan">
+          <button type="button" id="mode-focus" class="is-active" role="tab" aria-selected="true">
+            Fokus 1 Layar
+          </button>
+          <button type="button" id="mode-compare" role="tab" aria-selected="false">
+            Bandingkan Semua
+          </button>
+        </div>
+
+        <div class="toolbar-seg" role="group" aria-label="Bahasa layar">
+          <button type="button" id="lang-id" class="is-active">ID</button>
+          <button type="button" id="lang-en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- MAIN WORKSPACE                                            -->
+  <!-- ========================================================= -->
+  <main class="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 py-6 lg:py-8">
+
+    <!-- ------------------------------------------------------- -->
+    <!-- VIEW 1: FOKUS 1 LAYAR (412x884 Phone + Inspector Panel) -->
+    <!-- ------------------------------------------------------- -->
+    <section id="view-focus" class="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8 lg:gap-12">
+
+      <!-- Left/Center: 412x884 Mobile Frame -->
+      <div class="flex flex-col items-center gap-2.5 shrink-0 w-full sm:w-auto">
+        <div id="phone-frame" class="phone-frame palette-transition" role="region" aria-label="Pratinjau Layar Onboarding ChronoQuest 412x884">
+
+          <!-- Status Bar (09:41 + monochrome SVG icons) -->
+          <div class="h-[44px] px-6 flex items-center justify-between shrink-0 select-none palette-transition" style="color: var(--p-ink);">
+            <span class="text-[13px] font-bold tracking-[0.01em] tabular-nums">09:41</span>
+            <div class="flex items-center gap-1.5" aria-hidden="true">
+              <!-- Signal -->
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="none">
+                <rect x="0" y="7" width="3" height="4" rx="0.8" fill="currentColor"/>
+                <rect x="4.3" y="4.8" width="3" height="6.2" rx="0.8" fill="currentColor"/>
+                <rect x="8.6" y="2.4" width="3" height="8.6" rx="0.8" fill="currentColor"/>
+                <rect x="12.9" y="0" width="3" height="11" rx="0.8" fill="currentColor" opacity="0.32"/>
+              </svg>
+              <!-- Wifi -->
+              <svg width="15" height="11" viewBox="0 0 15 11" fill="none">
+                <path d="M1.2 3.8C4.8 0.7 10.2 0.7 13.8 3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M3.8 6.5C5.9 4.7 9.1 4.7 11.2 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="7.5" cy="9.4" r="1.2" fill="currentColor"/>
+              </svg>
+              <!-- Battery -->
+              <svg width="22" height="11" viewBox="0 0 22 11" fill="none">
+                <rect x="0.75" y="0.75" width="18.2" height="9.5" rx="2.4" stroke="currentColor" stroke-width="1.25" opacity="0.85"/>
+                <rect x="2.6" y="2.6" width="12.8" height="5.8" rx="1.1" fill="currentColor"/>
+                <path d="M20.4 3.8V7.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.7"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Top Ultra-Minimal Step Indicator -->
+          <div class="px-6 pt-2 pb-1 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex-1 h-[3px] rounded-full overflow-hidden palette-transition" style="background-color: var(--p-border-subtle);">
+              <div class="w-1/2 h-full rounded-full palette-transition" style="background-color: var(--p-accent);"></div>
+            </div>
+            <span id="ui-step" class="text-[11px] font-bold tracking-[0.02em] shrink-0 palette-transition" style="color: var(--p-helper);">
+              Langkah 1 dari 2
+            </span>
+          </div>
+
+          <!-- Main Form View -->
+          <div id="screen-form" class="flex-1 flex flex-col justify-between px-6 pt-7 pb-5 overflow-y-auto">
+
+            <!-- Top Block -->
+            <div class="flex flex-col">
+              <!-- Minimal ChronoQuest Crest + Wordmark -->
+              <div class="flex items-center gap-2.5 mb-8">
+                <div class="w-[38px] h-[38px] rounded-[11px] flex items-center justify-center shrink-0 palette-transition"
+                     style="background-color: var(--p-soft-bg); border: 1px solid var(--p-border-subtle);">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6.5 3.5H17.5M6.5 20.5H17.5M7.8 3.5V7C7.8 9.2 9.8 10.9 12 12C14.2 10.9 16.2 9.2 16.2 7V3.5M7.8 20.5V17C7.8 14.8 9.8 13.1 12 12C14.2 13.1 16.2 14.8 16.2 17V20.5"
+                          stroke="var(--p-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <span class="text-[15.5px] font-extrabold tracking-[-0.015em] palette-transition" style="color: var(--p-ink);">
+                  ChronoQuest
+                </span>
+              </div>
+
+              <!-- Heading & Subtitle -->
+              <h1 id="ui-heading" class="text-[26px] leading-[33px] font-extrabold tracking-[-0.4px] mb-2.5 palette-transition" style="color: var(--p-ink);">
+                Siapa nama petualangmu?
+              </h1>
+              <p id="ui-subtitle" class="text-[14px] leading-[21px] font-medium mb-8 palette-transition" style="color: var(--p-muted);">
+                Nama ini dipakai untuk profil progres dan papan misimu. Bisa diganti kapan saja di Pengaturan.
+              </p>
+
+              <!-- Username Field -->
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <label for="username-input" class="text-[13px] font-bold palette-transition" style="color: var(--p-ink);">
+                    Username
+                  </label>
+                  <span id="char-counter" class="text-[12px] font-semibold tabular-nums palette-transition" style="color: var(--p-helper);">
+                    0 / 20
+                  </span>
+                </div>
+
+                <!-- Input Container -->
+                <div id="input-wrap" class="cq-input-wrap">
+                  <span class="text-[16px] font-bold select-none pr-0.5 palette-transition" style="color: var(--p-placeholder);">@</span>
+                  <input
+                    id="username-input"
+                    type="text"
+                    maxlength="20"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="kaelen_7"
+                    class="cq-input"
+                    aria-describedby="validation-row"
+                  />
+                  <button
+                    id="clear-btn"
+                    type="button"
+                    aria-label="Hapus username"
+                    class="hidden w-7 h-7 rounded-full items-center justify-center shrink-0 transition-opacity hover:opacity-100 opacity-75"
+                    style="color: var(--p-muted); background: transparent; border: none; cursor: pointer;"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Validation / Helper Row -->
+                <div id="validation-row" class="flex items-start gap-1.5 min-h-[20px] pt-0.5 text-[12.5px] leading-[17px] font-semibold palette-transition" style="color: var(--p-helper);">
+                  <span id="validation-icon" class="hidden shrink-0 mt-[1px]" aria-hidden="true"></span>
+                  <span id="validation-msg">3–20 karakter. Huruf, angka, atau garis bawah (_).</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Docked Action Area -->
+            <div class="flex flex-col items-center gap-3 pt-6">
+              <button id="cta-btn" type="button" class="cq-cta" disabled>
+                Mulai Petualangan
+              </button>
+              <p id="ui-micronote" class="text-[12px] font-medium text-center palette-transition" style="color: var(--p-helper);">
+                Tidak perlu kata sandi untuk mulai.
+              </p>
+            </div>
+          </div>
+
+          <!-- Inline Confirmation State -->
+          <div id="screen-confirm" class="hidden flex-1 flex-col justify-between px-6 pt-7 pb-6 fade-swap">
+            <div class="flex flex-col">
+              <div class="flex items-center gap-2.5 mb-12">
+                <div class="w-[38px] h-[38px] rounded-[11px] flex items-center justify-center shrink-0"
+                     style="background-color: var(--p-soft-bg); border: 1px solid var(--p-border-subtle);">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6.5 3.5H17.5M6.5 20.5H17.5M7.8 3.5V7C7.8 9.2 9.8 10.9 12 12C14.2 10.9 16.2 9.2 16.2 7V3.5M7.8 20.5V17C7.8 14.8 9.8 13.1 12 12C14.2 13.1 16.2 14.8 16.2 17V20.5"
+                          stroke="var(--p-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <span class="text-[15.5px] font-extrabold tracking-[-0.015em]" style="color: var(--p-ink);">ChronoQuest</span>
+              </div>
+
+              <div class="w-11 h-11 rounded-full flex items-center justify-center mb-5"
+                   style="background-color: var(--p-soft-bg); color: var(--p-success);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 12.5L9.5 17L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+
+              <h2 id="confirm-heading" class="text-[23px] leading-[30px] font-extrabold tracking-[-0.3px] mb-2" style="color: var(--p-ink);">
+                Profil @kaelen_7 siap
+              </h2>
+              <p id="confirm-sub" class="text-[14px] leading-[21px] font-medium" style="color: var(--p-muted);">
+                Masuk ke Quest Board untuk mencatat misi pertamamu.
+              </p>
+            </div>
+
+            <button id="reset-btn" type="button" class="w-full h-[52px] rounded-[14px] text-[15px] font-bold transition-opacity hover:opacity-85 cursor-pointer"
+                    style="background-color: var(--p-surface); color: var(--p-ink); border: 1.5px solid var(--p-border-input);">
+              Reset
+            </button>
+          </div>
+
+          <!-- Adaptive Light/Dark Mobile Keyboard Drawer -->
+          <div id="kb-drawer" class="kb-drawer kb-surface-light px-1.5 pt-2 pb-2" aria-hidden="true">
+            <div class="flex gap-1 mb-1.5">
+              <button type="button" class="kb-key" data-k="q">q</button>
+              <button type="button" class="kb-key" data-k="w">w</button>
+              <button type="button" class="kb-key" data-k="e">e</button>
+              <button type="button" class="kb-key" data-k="r">r</button>
+              <button type="button" class="kb-key" data-k="t">t</button>
+              <button type="button" class="kb-key" data-k="y">y</button>
+              <button type="button" class="kb-key" data-k="u">u</button>
+              <button type="button" class="kb-key" data-k="i">i</button>
+              <button type="button" class="kb-key" data-k="o">o</button>
+              <button type="button" class="kb-key" data-k="p">p</button>
+            </div>
+            <div class="flex gap-1 mb-1.5 px-3">
+              <button type="button" class="kb-key" data-k="a">a</button>
+              <button type="button" class="kb-key" data-k="s">s</button>
+              <button type="button" class="kb-key" data-k="d">d</button>
+              <button type="button" class="kb-key" data-k="f">f</button>
+              <button type="button" class="kb-key" data-k="g">g</button>
+              <button type="button" class="kb-key" data-k="h">h</button>
+              <button type="button" class="kb-key" data-k="j">j</button>
+              <button type="button" class="kb-key" data-k="k">k</button>
+              <button type="button" class="kb-key" data-k="l">l</button>
+            </div>
+            <div class="flex gap-1 mb-1.5">
+              <button type="button" class="kb-key is-fn" data-k="_" style="flex: 1.35;">_</button>
+              <button type="button" class="kb-key" data-k="z">z</button>
+              <button type="button" class="kb-key" data-k="x">x</button>
+              <button type="button" class="kb-key" data-k="c">c</button>
+              <button type="button" class="kb-key" data-k="v">v</button>
+              <button type="button" class="kb-key" data-k="b">b</button>
+              <button type="button" class="kb-key" data-k="n">n</button>
+              <button type="button" class="kb-key" data-k="m">m</button>
+              <button type="button" class="kb-key is-fn" data-k="BACK" style="flex: 1.35;" aria-label="Hapus">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path d="M21 6H9L3 12L9 18H21V6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                  <path d="M16 10L12 14M12 10L16 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+            <div class="flex gap-1">
+              <button type="button" class="kb-key is-fn" data-k="7" style="flex: 1.4;">123</button>
+              <button type="button" class="kb-key" data-k=" " style="flex: 4.5; font-size: 12px;">spasi</button>
+              <button type="button" class="kb-key" data-k="DONE" style="flex: 1.7; font-size: 12px; font-weight: 800; background-color: var(--p-accent); color: var(--p-cta-text);">Selesai</button>
+            </div>
+          </div>
+
+          <!-- Safe-area Home Indicator -->
+          <div id="home-indicator-area" class="h-[22px] flex items-center justify-center shrink-0 palette-transition" style="background-color: var(--p-canvas);">
+            <div id="home-indicator-pill" class="w-[116px] h-[4px] rounded-full palette-transition" style="background-color: var(--p-border-input);"></div>
+          </div>
+        </div>
+
+        <span class="text-[11.5px] font-semibold" style="color: var(--studio-muted);">
+          412 × 884 px · Viewport Android standar
+        </span>
+      </div>
+
+      <!-- Right Side Inspector Panel (340px wide on desktop) -->
+      <aside class="w-full max-w-[412px] lg:w-[340px] lg:max-w-[340px] bg-white border rounded-[18px] p-5 flex flex-col gap-5 shrink-0"
+             style="border-color: var(--studio-border);">
+
+        <!-- 1. Palette Selector -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[12px] font-extrabold uppercase tracking-[0.06em]" style="color: var(--studio-muted);">
+              Pilihan Palet (5)
+            </h2>
+          </div>
+          <div id="palette-list" class="flex flex-col gap-2">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid #EAE7E0; margin: 0;" />
+
+        <!-- 2. State Quick-Preview -->
+        <div class="flex flex-col gap-2.5">
+          <h2 class="text-[12px] font-extrabold uppercase tracking-[0.06em]" style="color: var(--studio-muted);">
+            Simulasi State
+          </h2>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="st-empty" class="state-btn is-active">Kosong</button>
+            <button type="button" id="st-valid" class="state-btn">Mengetik (Valid)</button>
+            <button type="button" id="st-short" class="state-btn">Error (&lt;3 huruf)</button>
+            <button type="button" id="st-symbol" class="state-btn">Error (Simbol)</button>
+          </div>
+          <button type="button" id="toggle-kb" class="w-full flex items-center justify-between px-3 py-2 rounded-[10px] border text-[12px] font-bold cursor-pointer transition-colors"
+                  style="border-color: #D8D4CC; background-color: #FAFAF8; color: #2D312D;">
+            <span>Simulasi Keyboard</span>
+            <span id="kb-switch-track" class="w-8 h-[18px] rounded-full p-0.5 flex items-center transition-colors" style="background-color: #CBC7BE;">
+              <span id="kb-switch-dot" class="w-3.5 h-3.5 rounded-full bg-white transition-transform"></span>
+            </span>
+          </button>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid #EAE7E0; margin: 0;" />
+
+        <!-- 3. Rationale -->
+        <div class="flex flex-col gap-1">
+          <span class="text-[11px] font-extrabold uppercase tracking-[0.06em]" style="color: var(--studio-muted);">
+            Alasan Palet
+          </span>
+          <p id="inspector-rationale" class="text-[12.5px] leading-[18.5px] font-medium" style="color: #363A35;">
+            <!-- Populated via JS -->
+          </p>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid #EAE7E0; margin: 0;" />
+
+        <!-- 4. Design Tokens & Copy CSS -->
+        <div class="flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[12px] font-extrabold uppercase tracking-[0.06em]" style="color: var(--studio-muted);">
+              Token Warna (WCAG)
+            </h2>
+            <span id="copy-toast" class="text-[11px] font-bold opacity-0 transition-opacity" style="color: #245E47;">
+              Tersalin
+            </span>
+          </div>
+
+          <div id="token-list" class="grid grid-cols-2 gap-1.5">
+            <!-- Populated via JS -->
+          </div>
+
+          <button type="button" id="copy-css-btn"
+                  class="w-full h-[38px] rounded-[10px] bg-[#1F2421] text-white text-[12px] font-bold cursor-pointer transition-opacity hover:opacity-90 mt-1">
+            Salin CSS Variables
+          </button>
+        </div>
+
+      </aside>
+    </section>
+
+    <!-- ------------------------------------------------------- -->
+    <!-- VIEW 2: BANDINGKAN SEMUA (4 New Variants Side-by-Side)  -->
+    <!-- ------------------------------------------------------- -->
+    <section id="view-compare" class="hidden flex-col gap-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b" style="border-color: var(--studio-border);">
+        <div>
+          <h2 class="text-[18px] font-extrabold tracking-[-0.02em]" style="color: var(--studio-ink);">
+            Perbandingan 4 Varian Warna Baru
+          </h2>
+          <p class="text-[13px] font-medium" style="color: var(--studio-muted);">
+            Klik salah satu layar mini untuk membukanya di mode Fokus 1 Layar lengkap dengan token dan validasi interaktif.
+          </p>
+        </div>
+      </div>
+
+      <div id="compare-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      const PALETTES = {
+        forest: {
+          key: 'forest',
+          name: 'Forest Journal',
+          subtitle: 'Kertas sage & hijau pinus',
+          badge: 'Rekomendasi',
+          canvas: '#F4F5F0', surface: '#FFFFFF', ink: '#1F2D24', muted: '#4A594F', helper: '#55645A', placeholder: '#6A756E',
+          borderSubtle: '#E2E5DE', borderInput: '#BFC7BE', accent: '#2F5D50', accentHover: '#254A3F', ctaText: '#FFFFFF',
+          softBg: '#DCE8E2', softText: '#23493E', disabledBg: '#E1E5DD', disabledText: '#5E6861',
+          success: '#245E47', error: '#A63A34', focusRing: 'rgba(47, 93, 80, 0.22)', isDark: false,
+          wcag: {
+            heading: '13.14:1', body: '6.77:1', cta: '7.49:1', placeholder: '4.79:1',
+            disabled: '4.53:1', error: '5.85:1', success: '6.93:1'
+          },
+          rationale: 'Hijau pinus tua di atas kertas sage terasa tenang dan natural seperti jurnal lapangan atau kemah malam di RPG, nyaman dilihat lama tanpa kesan aplikasi korporat.'
+        },
+        terracotta: {
+          key: 'terracotta',
+          name: 'Terracotta Tavern',
+          subtitle: 'Linen hangat & tanah liat',
+          badge: null,
+          canvas: '#F8F3ED', surface: '#FFFFFF', ink: '#2F2622', muted: '#5D5049', helper: '#665850', placeholder: '#766A63',
+          borderSubtle: '#EAE0D5', borderInput: '#C9BCB0', accent: '#9E4731', accentHover: '#833927', ctaText: '#FFFFFF',
+          softBg: '#F4DFD8', softText: '#7A3422', disabledBg: '#E6DED5', disabledText: '#625750',
+          success: '#2A634E', error: '#A3322D', focusRing: 'rgba(158, 71, 49, 0.20)', isDark: false,
+          wcag: {
+            heading: '13.39:1', body: '7.03:1', cta: '6.18:1', placeholder: '5.23:1',
+            disabled: '5.26:1', error: '6.24:1', success: '6.36:1'
+          },
+          rationale: 'Aksen terakota dan linen gandum menghadirkan kehangatan buku catatan kulit atau tavern klasik tanpa terlihat norak, memberi karakter kuat yang langsung berbeda dari aplikasi to-do biru standar.'
+        },
+        twilight: {
+          key: 'twilight',
+          name: 'Twilight Ink',
+          subtitle: 'Dark mode malam & kuningan',
+          badge: 'Dark Mode',
+          canvas: '#1A1F28', surface: '#232A36', ink: '#F0EDE6', muted: '#B8BDC7', helper: '#A4AAB6', placeholder: '#8E96A4',
+          borderSubtle: '#2E3645', borderInput: '#525D73', accent: '#E0B15A', accentHover: '#CFA04A', ctaText: '#1A1F28',
+          softBg: '#2D3130', softText: '#ECC97F', disabledBg: '#2B3240', disabledText: '#98A0B0',
+          success: '#74C7A3', error: '#F28F89', focusRing: 'rgba(224, 177, 90, 0.25)', isDark: true,
+          wcag: {
+            heading: '14.14:1', body: '8.77:1', cta: '8.35:1', placeholder: '4.84:1',
+            disabled: '4.89:1', error: '7.14:1', success: '8.22:1'
+          },
+          rationale: 'Dark mode bernuansa slate malam dengan aksen kuningan lentera (bukan hitam pekat neon). Cocok untuk sesi belajar malam dan selaras dengan atmosfer cozy night camp.'
+        },
+        teal: {
+          key: 'teal',
+          name: 'Crisp Mist & Teal',
+          subtitle: 'Siang bersih & biru petrol',
+          badge: null,
+          canvas: '#F5F7F8', surface: '#FFFFFF', ink: '#1E2933', muted: '#4F5D6B', helper: '#576673', placeholder: '#6A7682',
+          borderSubtle: '#E4E8EC', borderInput: '#BCC6CF', accent: '#1F6E78', accentHover: '#17575F', ctaText: '#FFFFFF',
+          softBg: '#DCF0F2', softText: '#155159', disabledBg: '#E2E6EA', disabledText: '#5E6873',
+          success: '#21674E', error: '#AD3B3B', focusRing: 'rgba(31, 110, 120, 0.20)', isDark: false,
+          wcag: {
+            heading: '13.76:1', body: '6.28:1', cta: '5.90:1', placeholder: '4.64:1',
+            disabled: '4.52:1', error: '5.64:1', success: '6.27:1'
+          },
+          rationale: 'Putih kabut dan biru petrol terasa paling rapi dan fokus untuk sisi produktivitas to-do list, sambil tetap menjaga kelembutan visual agar mudah dipadukan dengan ilustrasi RPG pastel.'
+        },
+        baseline: {
+          key: 'baseline',
+          name: 'Parchment & Indigo',
+          subtitle: 'Varian sebelumnya (Baseline)',
+          badge: null,
+          canvas: '#F7F5F0', surface: '#FFFFFF', ink: '#2D3548', muted: '#596372', helper: '#626B78', placeholder: '#6E7682',
+          borderSubtle: '#E6E1D8', borderInput: '#B9B2A6', accent: '#4B5895', accentHover: '#3C477A', ctaText: '#FFFFFF',
+          softBg: '#DDE1FF', softText: '#39447A', disabledBg: '#E3DFD7', disabledText: '#635E56',
+          success: '#2E6B5A', error: '#B3423C', focusRing: 'rgba(75, 88, 149, 0.20)', isDark: false,
+          wcag: {
+            heading: '11.24:1', body: '5.58:1', cta: '6.71:1', placeholder: '4.59:1',
+            disabled: '4.84:1', error: '5.12:1', success: '5.72:1'
+          },
+          rationale: 'Palet awal dari desain Sage AI Advisor dan layar utama sebelumnya sebagai acuan perbandingan.'
+        }
+      };
+
+      const COPY = {
+        id: {
+          step: 'Langkah 1 dari 2',
+          heading: 'Siapa nama petualangmu?',
+          subtitle: 'Nama ini dipakai untuk profil progres dan papan misimu. Bisa diganti kapan saja di Pengaturan.',
+          helperIdle: '3–20 karakter. Huruf, angka, atau garis bawah (_).',
+          helperValid: 'Tersedia dan siap dipakai',
+          helperShort: 'Minimal 3 karakter diperlukan.',
+          helperInvalid: 'Hanya huruf, angka, dan garis bawah (_) tanpa spasi.',
+          helperReserved: 'Username ini sudah dicadangkan sistem.',
+          cta: 'Mulai Petualangan',
+          micronote: 'Tidak perlu kata sandi untuk mulai.',
+          confirmHeading: (u) => `Profil @${u} siap`,
+          confirmSub: 'Masuk ke Quest Board untuk mencatat misi pertamamu.',
+          spaceKey: 'spasi',
+          doneKey: 'Selesai'
+        },
+        en: {
+          step: 'Step 1 of 2',
+          heading: 'What should we call you?',
+          subtitle: 'This appears on your quest board and progress log. You can change it anytime in Settings.',
+          helperIdle: '3–20 characters. Letters, numbers, or underscores (_).',
+          helperValid: 'Available and ready to use',
+          helperShort: 'Use at least 3 characters.',
+          helperInvalid: 'Letters, numbers, and underscores (_) only, no spaces.',
+          helperReserved: 'This username is reserved.',
+          cta: 'Start Adventure',
+          micronote: 'No password needed to begin.',
+          confirmHeading: (u) => `Profile @${u} ready`,
+          confirmSub: 'Heading to your Quest Board to add your first task.',
+          spaceKey: 'space',
+          doneKey: 'Done'
+        }
+      };
+
+      const RESERVED_WORDS = ['admin', 'sage'];
+      const VALID_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
+      const ALLOWED_REGEX = /^[a-zA-Z0-9_]*$/;
+
+      const ICON_CHECK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12.5L9.5 17L19 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const ICON_ALERT = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.1"/><path d="M12 8V12.5M12 16H12.01" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`;
+
+      let activePaletteKey = 'forest';
+      let currentLang = 'id';
+      let viewMode = 'focus';
+      let isKeyboardOpen = false;
+      let isConfirmed = false;
+
+      const root = document.documentElement;
+      const el = {
+        modeFocus: document.getElementById('mode-focus'),
+        modeCompare: document.getElementById('mode-compare'),
+        langId: document.getElementById('lang-id'),
+        langEn: document.getElementById('lang-en'),
+        viewFocus: document.getElementById('view-focus'),
+        viewCompare: document.getElementById('view-compare'),
+        compareGrid: document.getElementById('compare-grid'),
+        paletteList: document.getElementById('palette-list'),
+        rationale: document.getElementById('inspector-rationale'),
+        tokenList: document.getElementById('token-list'),
+        copyCssBtn: document.getElementById('copy-css-btn'),
+        copyToast: document.getElementById('copy-toast'),
+        uiStep: document.getElementById('ui-step'),
+        uiHeading: document.getElementById('ui-heading'),
+        uiSubtitle: document.getElementById('ui-subtitle'),
+        uiMicronote: document.getElementById('ui-micronote'),
+        inputWrap: document.getElementById('input-wrap'),
+        input: document.getElementById('username-input'),
+        clearBtn: document.getElementById('clear-btn'),
+        charCounter: document.getElementById('char-counter'),
+        valRow: document.getElementById('validation-row'),
+        valIcon: document.getElementById('validation-icon'),
+        valMsg: document.getElementById('validation-msg'),
+        ctaBtn: document.getElementById('cta-btn'),
+        screenForm: document.getElementById('screen-form'),
+        screenConfirm: document.getElementById('screen-confirm'),
+        confirmHeading: document.getElementById('confirm-heading'),
+        confirmSub: document.getElementById('confirm-sub'),
+        resetBtn: document.getElementById('reset-btn'),
+        kbDrawer: document.getElementById('kb-drawer'),
+        homeArea: document.getElementById('home-indicator-area'),
+        homePill: document.getElementById('home-indicator-pill'),
+        stEmpty: document.getElementById('st-empty'),
+        stValid: document.getElementById('st-valid'),
+        stShort: document.getElementById('st-short'),
+        stSymbol: document.getElementById('st-symbol'),
+        toggleKb: document.getElementById('toggle-kb'),
+        kbTrack: document.getElementById('kb-switch-track'),
+        kbDot: document.getElementById('kb-switch-dot')
+      };
+
+      function showToast(msg) {
+        el.copyToast.textContent = msg;
+        el.copyToast.style.opacity = '1';
+        clearTimeout(window.__cqToast);
+        window.__cqToast = setTimeout(() => { el.copyToast.style.opacity = '0'; }, 1400);
+      }
+
+      function copyText(text, label) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(label || `Disalin ${text}`);
+        } catch (e) {
+          // Safe fallback
+        }
+      }
+
+      function applyPalette(key) {
+        activePaletteKey = key;
+        const p = PALETTES[key];
+
+        root.style.setProperty('--p-canvas', p.canvas);
+        root.style.setProperty('--p-surface', p.surface);
+        root.style.setProperty('--p-ink', p.ink);
+        root.style.setProperty('--p-muted', p.muted);
+        root.style.setProperty('--p-helper', p.helper);
+        root.style.setProperty('--p-placeholder', p.placeholder);
+        root.style.setProperty('--p-border-subtle', p.borderSubtle);
+        root.style.setProperty('--p-border-input', p.borderInput);
+        root.style.setProperty('--p-accent', p.accent);
+        root.style.setProperty('--p-accent-hover', p.accentHover);
+        root.style.setProperty('--p-cta-text', p.ctaText);
+        root.style.setProperty('--p-soft-bg', p.softBg);
+        root.style.setProperty('--p-soft-text', p.softText);
+        root.style.setProperty('--p-disabled-bg', p.disabledBg);
+        root.style.setProperty('--p-disabled-text', p.disabledText);
+        root.style.setProperty('--p-success', p.success);
+        root.style.setProperty('--p-error', p.error);
+        root.style.setProperty('--p-focus-ring', p.focusRing);
+
+        // Adaptive keyboard theme
+        el.kbDrawer.classList.toggle('kb-surface-dark', p.isDark);
+        el.kbDrawer.classList.toggle('kb-surface-light', !p.isDark);
+        syncHomeIndicatorBg();
+
+        // Update inspector
+        el.rationale.textContent = p.rationale;
+        renderPaletteSelector();
+        renderTokens();
+      }
+
+      function syncHomeIndicatorBg() {
+        const p = PALETTES[activePaletteKey];
+        if (isKeyboardOpen) {
+          el.homeArea.style.backgroundColor = p.isDark ? '#151921' : '#E3E5E8';
+          el.homePill.style.backgroundColor = p.isDark ? '#525D73' : '#8D939B';
+        } else {
+          el.homeArea.style.backgroundColor = p.canvas;
+          el.homePill.style.backgroundColor = p.borderInput;
+        }
+      }
+
+      function renderPaletteSelector() {
+        const order = ['forest', 'terracotta', 'twilight', 'teal', 'baseline'];
+        el.paletteList.innerHTML = order.map((k) => {
+          const p = PALETTES[k];
+          const selected = k === activePaletteKey ? 'is-selected' : '';
+          const badge = p.badge
+            ? `<span class="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-[5px] shrink-0" style="background-color: ${p.softBg}; color: ${p.softText};">${p.badge}</span>`
+            : '';
+          return `
+            <button type="button" class="palette-card ${selected}" data-palette="${k}">
+              <div class="min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[12.5px] font-extrabold truncate" style="color: #1F2421;">${p.name}</span>
+                  ${badge}
+                </div>
+                <span class="text-[11px] font-medium truncate" style="color: #636761;">${p.subtitle}</span>
+              </div>
+              <div class="flex items-center rounded-[6px] overflow-hidden border shrink-0" style="border-color: rgba(0,0,0,0.12);">
+                <span class="w-4 h-6" style="background-color: ${p.canvas};" title="Canvas ${p.canvas}"></span>
+                <span class="w-4 h-6" style="background-color: ${p.accent};" title="Accent ${p.accent}"></span>
+                <span class="w-4 h-6" style="background-color: ${p.surface};" title="Surface ${p.surface}"></span>
+                <span class="w-4 h-6" style="background-color: ${p.ink};" title="Ink ${p.ink}"></span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        el.paletteList.querySelectorAll('button[data-palette]').forEach((btn) => {
+          btn.addEventListener('click', () => applyPalette(btn.getAttribute('data-palette')));
+        });
+      }
+
+      function renderTokens() {
+        const p = PALETTES[activePaletteKey];
+        const items = [
+          { label: 'Canvas', hex: p.canvas, note: 'Bg' },
+          { label: 'Surface', hex: p.surface, note: 'Input' },
+          { label: 'Ink', hex: p.ink, note: p.wcag.heading },
+          { label: 'Muted', hex: p.muted, note: p.wcag.body },
+          { label: 'Accent', hex: p.accent, note: p.wcag.cta },
+          { label: 'Soft Bg', hex: p.softBg, note: 'Crest' },
+          { label: 'Success', hex: p.success, note: p.wcag.success },
+          { label: 'Error', hex: p.error, note: p.wcag.error }
+        ];
+        el.tokenList.innerHTML = items.map((t) => `
+          <button type="button" data-hex="${t.hex}"
+                  class="flex items-center gap-2 p-1.5 rounded-[9px] border bg-[#FAFAF8] text-left cursor-pointer transition-colors hover:border-[#1F2421]"
+                  style="border-color: #E3E0D8;" title="Salin ${t.hex}">
+            <span class="w-6 h-6 rounded-[6px] shrink-0 border" style="background-color: ${t.hex}; border-color: rgba(0,0,0,0.12);"></span>
+            <span class="min-w-0 flex flex-col">
+              <span class="text-[11px] font-bold leading-tight truncate" style="color: #1F2421;">${t.hex}</span>
+              <span class="text-[9.5px] font-semibold leading-tight truncate" style="color: #636761;">${t.label} · ${t.note}</span>
+            </span>
+          </button>
+        `).join('');
+
+        el.tokenList.querySelectorAll('button[data-hex]').forEach((b) => {
+          b.addEventListener('click', () => copyText(b.getAttribute('data-hex')));
+        });
+      }
+
+      function renderCompareGrid() {
+        const c = COPY[currentLang];
+        const newKeys = ['forest', 'terracotta', 'twilight', 'teal'];
+        el.compareGrid.innerHTML = newKeys.map((k) => {
+          const p = PALETTES[k];
+          return `
+            <article class="compare-card flex flex-col gap-2.5" data-pick="${k}">
+              <div class="compare-mini-phone" style="background-color: ${p.canvas}; color: ${p.ink};">
+                <!-- Mini Status & Progress -->
+                <div class="px-4 pt-3 pb-1 flex flex-col gap-2">
+                  <div class="flex items-center justify-between text-[10px] font-bold opacity-80">
+                    <span>09:41</span>
+                    <div class="flex items-center gap-1">
+                      <span class="w-2.5 h-1.5 rounded-[1px]" style="background-color: ${p.ink};"></span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <div class="flex-1 h-[2.5px] rounded-full overflow-hidden" style="background-color: ${p.borderSubtle};">
+                      <div class="w-1/2 h-full rounded-full" style="background-color: ${p.accent};"></div>
+                    </div>
+                    <span class="text-[9px] font-bold" style="color: ${p.helper};">${c.step}</span>
+                  </div>
+                </div>
+
+                <!-- Mini Body -->
+                <div class="px-4 flex-1 flex flex-col justify-between pt-4 pb-4">
+                  <div>
+                    <div class="flex items-center gap-1.5 mb-5">
+                      <div class="w-6 h-6 rounded-[7px] flex items-center justify-center" style="background-color: ${p.softBg};">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                          <path d="M6.5 3.5H17.5M6.5 20.5H17.5M7.8 3.5V7C7.8 9.2 9.8 10.9 12 12C14.2 10.9 16.2 9.2 16.2 7V3.5M7.8 20.5V17C7.8 14.8 9.8 13.1 12 12C14.2 13.1 16.2 14.8 16.2 17V20.5"
+                                stroke="${p.accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </div>
+                      <span class="text-[11px] font-extrabold">ChronoQuest</span>
+                    </div>
+
+                    <h3 class="text-[16px] leading-[20px] font-extrabold tracking-[-0.2px] mb-1.5">${c.heading}</h3>
+                    <p class="text-[9.5px] leading-[13.5px] font-medium mb-4" style="color: ${p.muted};">${c.subtitle}</p>
+
+                    <div class="flex justify-between text-[9px] font-bold mb-1">
+                      <span>Username</span>
+                      <span style="color: ${p.helper};">8 / 20</span>
+                    </div>
+                    <div class="h-8 rounded-[9px] px-2.5 flex items-center gap-0.5 text-[11px] font-semibold mb-1.5"
+                         style="background-color: ${p.surface}; border: 1.5px solid ${p.accent}; box-shadow: 0 0 0 2px ${p.focusRing};">
+                      <span style="color: ${p.placeholder};">@</span>
+                      <span>kaelen_7</span>
+                    </div>
+                    <div class="text-[9px] font-bold flex items-center gap-1" style="color: ${p.success};">
+                      <span>✓</span><span>${c.helperValid}</span>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col items-center gap-1.5">
+                    <div class="w-full h-8 rounded-[9px] flex items-center justify-center text-[10.5px] font-extrabold"
+                         style="background-color: ${p.accent}; color: ${p.ctaText};">
+                      ${c.cta}
+                    </div>
+                    <span class="text-[8.5px] font-medium" style="color: ${p.helper};">${c.micronote}</span>
+                  </div>
+                </div>
+
+                <div class="h-3 flex items-center justify-center">
+                  <div class="w-16 h-[3px] rounded-full" style="background-color: ${p.borderInput};"></div>
+                </div>
+              </div>
+
+              <!-- Meta Footer -->
+              <div class="px-1 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-[13px] font-extrabold truncate" style="color: #1F2421;">${p.name}</div>
+                  <div class="text-[11px] font-medium truncate" style="color: #636761;">${p.subtitle}</div>
+                </div>
+                <span class="text-[10.5px] font-bold px-2 py-1 rounded-[7px] bg-white border shrink-0" style="border-color: #D6D3CB; color: #1F2421;">
+                  Buka
+                </span>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        el.compareGrid.querySelectorAll('article[data-pick]').forEach((card) => {
+          card.addEventListener('click', () => {
+            applyPalette(card.getAttribute('data-pick'));
+            setViewMode('focus');
+          });
+        });
+      }
+
+      function applyLanguage() {
+        const c = COPY[currentLang];
+        el.langId.classList.toggle('is-active', currentLang === 'id');
+        el.langEn.classList.toggle('is-active', currentLang === 'en');
+
+        el.uiStep.textContent = c.step;
+        el.uiHeading.textContent = c.heading;
+        el.uiSubtitle.textContent = c.subtitle;
+        el.ctaBtn.textContent = c.cta;
+        el.uiMicronote.textContent = c.micronote;
+        el.confirmSub.textContent = c.confirmSub;
+
+        const spaceBtn = el.kbDrawer.querySelector('[data-k=" "]');
+        const doneBtn = el.kbDrawer.querySelector('[data-k="DONE"]');
+        if (spaceBtn) spaceBtn.textContent = c.spaceKey;
+        if (doneBtn) doneBtn.textContent = c.doneKey;
+
+        validate();
+        if (isConfirmed) {
+          el.confirmHeading.textContent = c.confirmHeading(el.input.value);
+        }
+        renderCompareGrid();
+      }
+
+      function syncStateBtns(activeId) {
+        [el.stEmpty, el.stValid, el.stShort, el.stSymbol].forEach((b) => b.classList.remove('is-active'));
+        if (activeId) activeId.classList.add('is-active');
+      }
+
+      function validate() {
+        const val = el.input.value;
+        const c = COPY[currentLang];
+        const lower = val.toLowerCase();
+
+        el.charCounter.textContent = `${val.length} / 20`;
+        el.clearBtn.classList.toggle('hidden', val.length === 0);
+        el.clearBtn.classList.toggle('flex', val.length > 0);
+
+        el.inputWrap.classList.remove('is-error', 'is-valid');
+        el.valIcon.classList.add('hidden');
+        el.valIcon.innerHTML = '';
+
+        if (val.length === 0) {
+          el.valRow.style.color = 'var(--p-helper)';
+          el.valMsg.textContent = c.helperIdle;
+          el.ctaBtn.disabled = true;
+          syncStateBtns(el.stEmpty);
+          return false;
+        }
+
+        if (!ALLOWED_REGEX.test(val)) {
+          el.inputWrap.classList.add('is-error');
+          el.valRow.style.color = 'var(--p-error)';
+          el.valIcon.innerHTML = ICON_ALERT;
+          el.valIcon.classList.remove('hidden');
+          el.valMsg.textContent = c.helperInvalid;
+          el.ctaBtn.disabled = true;
+          syncStateBtns(el.stSymbol);
+          return false;
+        }
+
+        if (val.length < 3) {
+          el.inputWrap.classList.add('is-error');
+          el.valRow.style.color = 'var(--p-error)';
+          el.valIcon.innerHTML = ICON_ALERT;
+          el.valIcon.classList.remove('hidden');
+          el.valMsg.textContent = c.helperShort;
+          el.ctaBtn.disabled = true;
+          syncStateBtns(el.stShort);
+          return false;
+        }
+
+        if (RESERVED_WORDS.includes(lower)) {
+          el.inputWrap.classList.add('is-error');
+          el.valRow.style.color = 'var(--p-error)';
+          el.valIcon.innerHTML = ICON_ALERT;
+          el.valIcon.classList.remove('hidden');
+          el.valMsg.textContent = c.helperReserved;
+          el.ctaBtn.disabled = true;
+          syncStateBtns(null);
+          return false;
+        }
+
+        if (VALID_REGEX.test(val)) {
+          el.inputWrap.classList.add('is-valid');
+          el.valRow.style.color = 'var(--p-success)';
+          el.valIcon.innerHTML = ICON_CHECK;
+          el.valIcon.classList.remove('hidden');
+          el.valMsg.textContent = c.helperValid;
+          el.ctaBtn.disabled = false;
+          syncStateBtns(el.stValid);
+          return true;
+        }
+
+        el.ctaBtn.disabled = true;
+        return false;
+      }
+
+      function setKeyboard(open) {
+        isKeyboardOpen = open;
+        el.kbDrawer.classList.toggle('is-open', open);
+        el.kbTrack.style.backgroundColor = open ? '#1F2421' : '#CBC7BE';
+        el.kbDot.style.transform = open ? 'translateX(14px)' : 'translateX(0)';
+        syncHomeIndicatorBg();
+      }
+
+      function setConfirmed(show) {
+        isConfirmed = show;
+        if (show) {
+          setKeyboard(false);
+          el.confirmHeading.textContent = COPY[currentLang].confirmHeading(el.input.value);
+          el.screenForm.classList.add('hidden');
+          el.screenConfirm.classList.remove('hidden');
+          el.screenConfirm.classList.add('flex');
+        } else {
+          el.screenConfirm.classList.add('hidden');
+          el.screenConfirm.classList.remove('flex');
+          el.screenForm.classList.remove('hidden');
+        }
+      }
+
+      function setViewMode(mode) {
+        viewMode = mode;
+        const isFocus = mode === 'focus';
+        el.modeFocus.classList.toggle('is-active', isFocus);
+        el.modeCompare.classList.toggle('is-active', !isFocus);
+        el.viewFocus.classList.toggle('hidden', !isFocus);
+        el.viewFocus.classList.toggle('flex', isFocus);
+        el.viewCompare.classList.toggle('hidden', isFocus);
+        el.viewCompare.classList.toggle('flex', !isFocus);
+      }
+
+      // Wire events
+      el.modeFocus.addEventListener('click', () => setViewMode('focus'));
+      el.modeCompare.addEventListener('click', () => setViewMode('compare'));
+      el.langId.addEventListener('click', () => { currentLang = 'id'; applyLanguage(); });
+      el.langEn.addEventListener('click', () => { currentLang = 'en'; applyLanguage(); });
+
+      el.input.addEventListener('input', validate);
+      el.input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !el.ctaBtn.disabled) setConfirmed(true);
+      });
+      el.clearBtn.addEventListener('click', () => {
+        el.input.value = '';
+        validate();
+        el.input.focus();
+      });
+      el.ctaBtn.addEventListener('click', () => {
+        if (validate()) setConfirmed(true);
+      });
+      el.resetBtn.addEventListener('click', () => {
+        setConfirmed(false);
+        el.input.value = '';
+        validate();
+        el.input.focus();
+      });
+
+      el.stEmpty.addEventListener('click', () => { setConfirmed(false); el.input.value = ''; validate(); });
+      el.stValid.addEventListener('click', () => { setConfirmed(false); el.input.value = 'kaelen_7'; validate(); });
+      el.stShort.addEventListener('click', () => { setConfirmed(false); el.input.value = 'ka'; validate(); });
+      el.stSymbol.addEventListener('click', () => { setConfirmed(false); el.input.value = 'kael!'; validate(); });
+      el.toggleKb.addEventListener('click', () => { if (isConfirmed) setConfirmed(false); setKeyboard(!isKeyboardOpen); });
+
+      el.copyCssBtn.addEventListener('click', () => {
+        const p = PALETTES[activePaletteKey];
+        const css = `:root {\n  /* ChronoQuest — ${p.name} */\n  --canvas: ${p.canvas};\n  --surface: ${p.surface};\n  --ink: ${p.ink};\n  --muted: ${p.muted};\n  --helper: ${p.helper};\n  --placeholder: ${p.placeholder};\n  --border-subtle: ${p.borderSubtle};\n  --border-input: ${p.borderInput};\n  --accent: ${p.accent};\n  --accent-hover: ${p.accentHover};\n  --cta-text: ${p.ctaText};\n  --soft-bg: ${p.softBg};\n  --soft-text: ${p.softText};\n  --disabled-bg: ${p.disabledBg};\n  --disabled-text: ${p.disabledText};\n  --success: ${p.success};\n  --error: ${p.error};\n  --focus-ring: ${p.focusRing};\n}`;
+        copyText(css, 'CSS Tersalin');
+      });
+
+      el.kbDrawer.querySelectorAll('button[data-k]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.getAttribute('data-k');
+          if (k === 'BACK') el.input.value = el.input.value.slice(0, -1);
+          else if (k === 'DONE') { setKeyboard(false); return; }
+          else if (el.input.value.length < 20) el.input.value += k;
+          validate();
+        });
+      });
+
+      // Init with 'forest' (Forest Journal)
+      applyPalette('forest');
+      applyLanguage();
+    })();
+  </script>
+</body>
+</html>
