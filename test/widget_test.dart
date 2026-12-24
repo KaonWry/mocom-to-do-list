@@ -237,4 +237,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('System back returns from Hub, nested sheets, and Sage to Arena', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+
+    await tester.pumpWidget(const QuestRouletteApp());
+    await tester.pumpAndSettle();
+    expect(find.text('Active Quests'), findsOneWidget);
+
+    // Arena -> Upgrade Hub -> Shop sheet -> back closes sheet -> back returns to Arena.
+    await tester.tap(find.byTooltip('Upgrade'));
+    await tester.pumpAndSettle();
+    expect(find.text('Level Up'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Shop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Adventurer Shop'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Adventurer Shop'), findsNothing);
+    expect(find.text('Level Up'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Level Up'), findsNothing);
+    expect(find.text('Active Quests'), findsOneWidget);
+
+    // Arena -> Sage AI -> back returns to Arena.
+    await tester.tap(find.byTooltip('Sage AI'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sage’s Wisdom'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Sage’s Wisdom'), findsNothing);
+    expect(find.text('Active Quests'), findsOneWidget);
+  });
 }

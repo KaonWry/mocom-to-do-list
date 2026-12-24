@@ -1029,33 +1029,41 @@ $questSummary
 
     final noMotion = reduceMotion(context);
 
-    return Scaffold(
-      backgroundColor: AppColors.warmCream,
-      body: AnimatedSwitcher(
-        duration: noMotion ? Duration.zero : AppDurations.surfaceEnter,
-        reverseDuration: noMotion ? Duration.zero : AppDurations.surfaceExit,
-        switchInCurve: AppCurves.easeOut,
-        switchOutCurve: AppCurves.surfaceExit,
-        transitionBuilder: (child, animation) {
-          return FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.035, 0),
-                end: Offset.zero,
-              ).animate(CurvedAnimation(parent: animation, curve: AppCurves.easeOut)),
-              child: ScaleTransition(
-                scale: Tween<double>(begin: 0.985, end: 1).animate(
-                  CurvedAnimation(parent: animation, curve: AppCurves.easeOut),
+    return PopScope(
+      canPop: _selectedTabIndex == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _selectedTabIndex != 0) {
+          _goToTab(0);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.warmCream,
+        body: AnimatedSwitcher(
+          duration: noMotion ? Duration.zero : AppDurations.surfaceEnter,
+          reverseDuration: noMotion ? Duration.zero : AppDurations.surfaceExit,
+          switchInCurve: AppCurves.easeOut,
+          switchOutCurve: AppCurves.surfaceExit,
+          transitionBuilder: (child, animation) {
+            return FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0.035, 0),
+                  end: Offset.zero,
+                ).animate(CurvedAnimation(parent: animation, curve: AppCurves.easeOut)),
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.985, end: 1).animate(
+                    CurvedAnimation(parent: animation, curve: AppCurves.easeOut),
+                  ),
+                  child: child,
                 ),
-                child: child,
               ),
-            ),
-          );
-        },
-        child: KeyedSubtree(
-          key: ValueKey<int>(_selectedTabIndex),
-          child: _buildActiveTab(),
+            );
+          },
+          child: KeyedSubtree(
+            key: ValueKey<int>(_selectedTabIndex),
+            child: _buildActiveTab(),
+          ),
         ),
       ),
     );
