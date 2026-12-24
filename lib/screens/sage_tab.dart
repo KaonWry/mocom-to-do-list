@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import '../models/boss_profile.dart';
 import '../models/quest.dart';
 import '../models/sage_avatar.dart';
+import '../services/ai_service.dart';
 import '../theme/animations.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
+import '../utils/formatters.dart';
 
 /// ChronoQuest — Sage AI Advisor & Guide.
 /// 1:1 recreation of the "sage_ai_advisor_guide" reference screen.
@@ -22,7 +24,11 @@ class SageTab extends StatefulWidget {
   final int replyVersion;
   final bool isSending;
   final bool hasChatHistory;
+  final List<SageQuestSuggestion> suggestedQuests;
+  final Set<String> addedSuggestionIds;
   final ValueChanged<String> onSend;
+  final ValueChanged<SageQuestSuggestion>? onAddSuggestedQuest;
+  final VoidCallback? onAddAllSuggestedQuests;
   final VoidCallback onToggleWeakness;
   final ValueChanged<String> onSortQuests;
   final VoidCallback onAskFaq;
@@ -41,7 +47,11 @@ class SageTab extends StatefulWidget {
     required this.replyVersion,
     required this.isSending,
     required this.hasChatHistory,
+    this.suggestedQuests = const [],
+    this.addedSuggestionIds = const {},
     required this.onSend,
+    this.onAddSuggestedQuest,
+    this.onAddAllSuggestedQuests,
     required this.onToggleWeakness,
     required this.onSortQuests,
     required this.onAskFaq,
@@ -418,6 +428,15 @@ class _SageTabState extends State<SageTab> {
           ),
         ),
         const SizedBox(height: 8),
+        if (!widget.isSending && widget.suggestedQuests.isNotEmpty) ...[
+          _SuggestedQuestsPanel(
+            suggestions: widget.suggestedQuests,
+            addedIds: widget.addedSuggestionIds,
+            onAdd: widget.onAddSuggestedQuest,
+            onAddAll: widget.onAddAllSuggestedQuests,
+          ),
+          const SizedBox(height: 8),
+        ],
         Container(
           padding: const EdgeInsets.only(left: 16, right: 4, top: 4, bottom: 4),
           decoration: BoxDecoration(
@@ -438,7 +457,7 @@ class _SageTabState extends State<SageTab> {
                   onSubmitted: (_) => _submit(),
                   style: AppTextStyles.bodyMd,
                   decoration: const InputDecoration(
-                    hintText: 'Ask Sage about your quests...',
+                    hintText: 'Ask Sage or add a quest...',
                     filled: false,
                     isDense: true,
                     contentPadding: EdgeInsets.zero,
@@ -759,6 +778,229 @@ class _TypingDotsState extends State<_TypingDots>
           }),
         );
       },
+    );
+  }
+}
+
+class _SuggestedQuestsPanel extends StatelessWidget {
+  final List<SageQuestSuggestion> suggestions;
+  final Set<String> addedIds;
+  final ValueChanged<SageQuestSuggestion>? onAdd;
+  final VoidCallback? onAddAll;
+
+  const _SuggestedQuestsPanel({
+    required this.suggestions,
+    required this.addedIds,
+    this.onAdd,
+    this.onAddAll,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pendingCount = suggestions
+        .where((s) => !addedIds.contains(s.id))
+        .length;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.16),
+        ),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                AppIcons.addTask,
+                size: 16,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Quest Siap Ditambahkan (${suggestions.length})',
+                  style: AppTextStyles.labelSm.copyWith(
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+              if (pendingCount >= 2 && onAddAll != null)
+                TextButton(
+                  onPressed: onAddAll,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text('Tambah Semua'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (int i = 0; i < suggestions.length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
+            FadeSlideIn(
+              delay: Duration(milliseconds: 40 * i),
+              child: _SuggestedQuestRow(
+                suggestion: suggestions[i],
+                isAdded: addedIds.contains(suggestions[i].id),
+                onAdd: onAdd == null ? null : () => onAdd!(suggestions[i]),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SuggestedQuestRow extends StatelessWidget {
+  final SageQuestSuggestion suggestion;
+  final bool isAdded;
+  final VoidCallback? onAdd;
+
+  const _SuggestedQuestRow({
+    required this.suggestion,
+    required this.isAdded,
+    this.onAdd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final diff = suggestion.difficulty;
+    final deadlineLabel = suggestion.hasExplicitDeadline
+        ? formatDateTime(suggestion.deadline)
+        : '+3 jam (default)';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.questBoard,
+        borderRadius: BorderRadius.circular(AppRadius.base),
+        border: Border.all(
+          color: isAdded
+              ? AppColors.secondary.withValues(alpha: 0.35)
+              : AppColors.dividerCream,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: diff.chipColor,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Icon(diff.icon, size: 17, color: diff.color),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  suggestion.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyBold,
+                ),
+                const SizedBox(height: 3),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '${diff.label} • ${diff.damage} DMG',
+                      style: AppTextStyles.labelXs.copyWith(
+                        color: diff.color,
+                        fontFeatures: kTabularFigures,
+                      ),
+                    ),
+                    Text(
+                      '• $deadlineLabel',
+                      style: AppTextStyles.labelXs.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                        fontFeatures: kTabularFigures,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          isAdded
+              ? Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.secondaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        AppIcons.check,
+                        size: 13,
+                        color: AppColors.onSecondaryContainer,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Ditambahkan',
+                        style: AppTextStyles.labelXs.copyWith(
+                          color: AppColors.onSecondaryContainer,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Pressable(
+                  onTap: onAdd,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          AppIcons.add,
+                          size: 14,
+                          color: AppColors.onPrimary,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Tambah',
+                          style: AppTextStyles.labelXs.copyWith(
+                            color: AppColors.onPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+        ],
+      ),
     );
   }
 }

@@ -106,6 +106,8 @@ class _MainGameShellState extends State<MainGameShell>
   String _sageReply = '';
   int _sageReplyVersion = 0;
   bool _isSageSending = false;
+  List<SageQuestSuggestion> _sageSuggestedQuests = [];
+  final Set<String> _addedSuggestionIds = {};
   int _damageEventId = 0;
   int _lastDamage = 0;
   bool _lastDamageCritical = false;
@@ -711,6 +713,7 @@ class _MainGameShellState extends State<MainGameShell>
 
     return '''
 Waktu sekarang: ${formatDateTime(now)}
+Waktu ISO sekarang: ${now.toIso8601String().split('.').first}
 Hero Level: $_playerLevel (XP: $_playerXp/$_xpToNextLevel), Gold: $_gold G, Gems: $_gems
 Senjata: Lv.$_weaponLevel (+$_bonusWeaponDamage DMG), Weakness 2x: ${_weaknessRule ? 'Aktif' : 'Tidak'}
 Rage 2x: ${_isRageActive ? 'Aktif' : 'Tidak'}, Wisdom 2x: ${_isWisdomActive ? 'Aktif' : 'Tidak'}
@@ -745,17 +748,48 @@ $questSummary
       _sageChatHistory.add({'role': 'user', 'text': text});
       _isSageSending = true;
     });
-    final reply = await AiService.askSage(
+    final response = await AiService.askSageWithActions(
       List<Map<String, String>>.from(_sageChatHistory),
       _buildSageGameStateContext(),
     );
     if (!mounted) return;
     setState(() {
-      _sageChatHistory.add({'role': 'model', 'text': reply});
-      _sageReply = reply;
+      _sageChatHistory.add({'role': 'model', 'text': response.reply});
+      _sageReply = response.reply;
+      _sageSuggestedQuests = response.suggestedQuests;
+      _addedSuggestionIds.clear();
       _sageReplyVersion++;
       _isSageSending = false;
     });
+  }
+
+  void _addSuggestedQuest(SageQuestSuggestion suggestion) {
+    if (_addedSuggestionIds.contains(suggestion.id)) return;
+    final newQuest = suggestion.toQuest();
+    setState(() {
+      _quests.insert(0, newQuest);
+      _addedSuggestionIds.add(suggestion.id);
+    });
+    _saveQuests();
+    _showFeedback('Quest "${newQuest.title}" ditambahkan ke Arena!');
+  }
+
+  void _addAllSuggestedQuests() {
+    final pending = _sageSuggestedQuests
+        .where((s) => !_addedSuggestionIds.contains(s.id))
+        .toList();
+    if (pending.isEmpty) return;
+
+    final now = DateTime.now();
+    final created = pending.map((s) => s.toQuest(now: now)).toList();
+    setState(() {
+      _quests.insertAll(0, created);
+      for (final s in pending) {
+        _addedSuggestionIds.add(s.id);
+      }
+    });
+    _saveQuests();
+    _showFeedback('${created.length} quest ditambahkan ke Arena!');
   }
 
   void _toggleWeaknessRule() {
@@ -951,7 +985,11 @@ $questSummary
           replyVersion: _sageReplyVersion,
           isSending: _isSageSending,
           hasChatHistory: _sageChatHistory.isNotEmpty,
+          suggestedQuests: _sageSuggestedQuests,
+          addedSuggestionIds: _addedSuggestionIds,
           onSend: _sendSageMessage,
+          onAddSuggestedQuest: _addSuggestedQuest,
+          onAddAllSuggestedQuests: _addAllSuggestedQuests,
           onToggleWeakness: _toggleWeaknessRule,
           onSortQuests: _sortQuests,
           onAskFaq: _askFaq,
