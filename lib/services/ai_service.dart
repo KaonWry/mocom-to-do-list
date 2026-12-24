@@ -10,10 +10,23 @@ class AiService {
 
   static const String _endpoint =
       'https://generativelanguage.googleapis.com/v1beta/models/gemma-4-31b-it:generateContent';
+  static const String _openRouterEndpoint =
+      'https://openrouter.ai/api/v1/chat/completions';
   static const String cachedSphinxQuestionKey = 'cached_sphinx_question';
   static const String _placeholderApiKey =
       'ISI_API_KEY_GOOGLE_AI_STUDIO_DISINI';
+  static const String _openRouterPlaceholderKey =
+      'ISI_API_KEY_OPENROUTER_DISINI';
+
+  /// Model gratis OpenRouter. Jika model pertama sedang rate-limited,
+  /// OpenRouter otomatis mencoba model berikutnya (route: fallback).
+  static const List<String> _defaultOpenRouterModels = [
+    'google/gemma-4-31b-it:free',
+    'google/gemma-4-26b-a4b-it:free',
+    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+  ];
   static const Duration _requestTimeout = Duration(seconds: 25);
+  static const Duration _openRouterTimeout = Duration(seconds: 55);
 
   static const List<String> _sphinxTopics = [
     'Sains',
@@ -86,13 +99,97 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
     },
   ];
 
-  static String? _getApiKey() {
+  static String? _getEnvKey(String name, String placeholder) {
     if (!dotenv.isInitialized) return null;
-    final key = dotenv.env['GEMINI_API_KEY']?.trim();
-    if (key == null || key.isEmpty || key == _placeholderApiKey) {
+    final key = dotenv.env[name]?.trim();
+    if (key == null || key.isEmpty || key == placeholder) {
       return null;
     }
     return key;
+  }
+
+  static String? _getApiKey() =>
+      _getEnvKey('GEMINI_API_KEY', _placeholderApiKey);
+
+  static String? _getOpenRouterApiKey() =>
+      _getEnvKey('OPENROUTER_API_KEY', _openRouterPlaceholderKey);
+
+  static List<String> _openRouterModels() {
+    final raw = dotenv.isInitialized ? dotenv.env['OPENROUTER_MODEL'] : null;
+    if (raw == null || raw.trim().isEmpty) return _defaultOpenRouterModels;
+    final custom = raw
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .take(3)
+        .toList();
+    return custom.isEmpty ? _defaultOpenRouterModels : custom;
+  }
+
+  /// Panggil OpenRouter (format OpenAI chat completions). Mengembalikan teks
+  /// jawaban model, atau null jika gagal / kosong.
+  static Future<String?> _openRouterChat({
+    required String apiKey,
+    required String systemInstruction,
+    required List<Map<String, String>> messages,
+    required double temperature,
+    required int maxTokens,
+  }) async {
+    final models = _openRouterModels();
+    final payload = {
+      'model': models.first,
+      if (models.length > 1) 'models': models,
+      if (models.length > 1) 'route': 'fallback',
+      'messages': [
+        {'role': 'system', 'content': systemInstruction},
+        ...messages,
+      ],
+      'temperature': temperature,
+      'max_tokens': maxTokens,
+    };
+
+    try {
+      final response = await http
+          .post(
+            Uri.parse(_openRouterEndpoint),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $apiKey',
+              'X-Title': 'Quest Rush',
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(_openRouterTimeout);
+
+      if (response.statusCode != 200) return null;
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      final choices = decoded['choices'] as List<dynamic>?;
+      if (choices == null || choices.isEmpty) return null;
+
+      final message = choices.first['message'] as Map<String, dynamic>?;
+      final content = message?['content']?.toString().trim();
+      if (content == null || content.isEmpty) return null;
+      return content;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Ambil objek JSON dari balasan model, termasuk yang dibungkus code fence.
+  static String? _extractJsonObject(String raw) {
+    var text = raw.trim();
+    if (text.startsWith('```')) {
+      final firstNewline = text.indexOf('\n');
+      if (firstNewline != -1) text = text.substring(firstNewline + 1);
+      if (text.endsWith('```')) {
+        text = text.substring(0, text.length - 3).trim();
+      }
+    }
+    final start = text.indexOf('{');
+    final end = text.lastIndexOf('}');
+    if (start == -1 || end <= start) return null;
+    return text.substring(start, end + 1);
   }
 
   /// Membaca soal Sphinx yang sudah tersimpan di SharedPreferences (jika valid).
@@ -119,13 +216,15 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
     List<Map<String, String>> chatHistory,
     String gameStateContext,
   ) async {
+    final openRouterKey = _getOpenRouterApiKey();
     final apiKey = _getApiKey();
-    if (apiKey == null) {
-      return 'Sage terdiam: GEMINI_API_KEY belum diisi di file .env. '
-          'Tambahkan API key Google AI Studio terlebih dahulu.';
+    if (openRouterKey == null && apiKey == null) {
+      return 'Sage terdiam: OPENROUTER_API_KEY (atau GEMINI_API_KEY) belum '
+          'diisi di file .env. Tambahkan API key terlebih dahulu.';
     }
 
     final List<Map<String, dynamic>> contents = [];
+    final List<Map<String, String>> openRouterMessages = [];
     bool contextInjected = false;
 
     for (final entry in chatHistory) {
@@ -149,20 +248,42 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
           {'text': finalText},
         ],
       });
+      openRouterMessages.add({
+        'role': role == 'model' ? 'assistant' : 'user',
+        'content': finalText,
+      });
     }
 
     if (!contextInjected) {
+      final fallbackPrompt =
+          '[KONTEKS GAME SAAT INI]\n$gameStateContext\n\n'
+          'Berikan saran 1-3 quest prioritas yang harus kuselesaikan sekarang.';
       contents.insert(0, {
         'role': 'user',
         'parts': [
-          {
-            'text':
-                '[KONTEKS GAME SAAT INI]\n$gameStateContext\n\n'
-                'Berikan saran 1-3 quest prioritas yang harus kuselesaikan sekarang.',
-          },
+          {'text': fallbackPrompt},
         ],
       });
+      openRouterMessages.insert(0, {
+        'role': 'user',
+        'content': fallbackPrompt,
+      });
     }
+
+    if (openRouterKey != null) {
+      final reply = await _openRouterChat(
+        apiKey: openRouterKey,
+        systemInstruction: _sageSystemInstruction,
+        messages: openRouterMessages,
+        temperature: 0.7,
+        maxTokens: 1500,
+      );
+      if (reply != null && reply.isNotEmpty) return reply;
+      return 'Jalur komunikasi ke Menara Sage terputus. '
+          'Periksa koneksi internetmu, lalu selesaikan quest yang paling mendesak!';
+    }
+    // apiKey dijamin tidak null di sini karena sudah dicek di atas.
+    final geminiKey = apiKey!;
 
     final payload = {
       'systemInstruction': {
@@ -183,7 +304,7 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
             Uri.parse(_endpoint),
             headers: {
               'Content-Type': 'application/json',
-              'x-goog-api-key': apiKey,
+              'x-goog-api-key': geminiKey,
             },
             body: jsonEncode(payload),
           )
@@ -222,7 +343,52 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
   static Future<Map<String, dynamic>> prefetchSphinxQuestion() async {
     final random = Random();
     final topic = _sphinxTopics[random.nextInt(_sphinxTopics.length)];
+    final openRouterKey = _getOpenRouterApiKey();
     final apiKey = _getApiKey();
+
+    if (openRouterKey != null) {
+      final rawReply = await _openRouterChat(
+        apiKey: openRouterKey,
+        systemInstruction: _sphinxSystemInstruction,
+        messages: [
+          {
+            'role': 'user',
+            'content':
+                'Buatlah 1 teka-teki pilihan ganda berbahasa Indonesia dengan '
+                'topik: $topic. Balas HANYA dengan JSON valid tanpa markdown, '
+                'dengan field: riddle_intro (string), question (string), '
+                'options (array berisi tepat 4 string), correct_index '
+                '(integer 0-3), explanation (string).',
+          },
+        ],
+        temperature: 0.9,
+        maxTokens: 1500,
+      );
+      final jsonText = rawReply == null ? null : _extractJsonObject(rawReply);
+      if (jsonText != null) {
+        try {
+          final parsed = jsonDecode(jsonText);
+          if (parsed is Map<String, dynamic> && _isValidSphinxMap(parsed)) {
+            await _cacheSphinxQuestion(jsonEncode(parsed));
+            return parsed;
+          }
+        } catch (_) {
+          // Coba parsing longgar: correct_index kadang dikirim sebagai double.
+          final parsed = jsonDecode(jsonText);
+          if (parsed is Map<String, dynamic>) {
+            final idx = parsed['correct_index'];
+            if (idx is num) {
+              parsed['correct_index'] = idx.toInt();
+              if (_isValidSphinxMap(parsed)) {
+                await _cacheSphinxQuestion(jsonEncode(parsed));
+                return parsed;
+              }
+            }
+          }
+        }
+      }
+      // Gagal dari OpenRouter: tetap coba Gemini jika ada, lalu fallback offline.
+    }
 
     if (apiKey != null) {
       final payload = {

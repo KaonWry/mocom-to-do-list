@@ -55,6 +55,11 @@ void main() {
     'Crit roulette locks a target, disables while critted, and is limited to 2 rolls per boss',
     (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
+      // Tall view so all 4 quest cards are built and the random crit target
+      // is always visible in the list.
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
       await tester.pumpWidget(const QuestRouletteApp());
       await tester.pumpAndSettle();
