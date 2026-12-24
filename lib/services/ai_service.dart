@@ -56,10 +56,9 @@ class SageResponse {
 class AiService {
   AiService._();
 
-  static const String _endpoint =
-      'https://generativelanguage.googleapis.com/v1beta/models/gemma-4-31b-it:generateContent';
-  static const String _openRouterEndpoint =
-      'https://openrouter.ai/api/v1/chat/completions';
+  static const String _defaultGeminiModel = 'gemma-4-31b-it';
+  static const String _defaultOpenRouterBaseUrl = 'https://openrouter.ai/api/v1';
+  static const String _defaultOpenRouterAppName = 'Quest Rush';
   static const String cachedSphinxQuestionKey = 'cached_sphinx_question';
   static const String _placeholderApiKey =
       'ISI_API_KEY_GOOGLE_AI_STUDIO_DISINI';
@@ -268,10 +267,48 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
   }
 
   static String? _getApiKey() =>
-      _getEnvKey('GEMINI_API_KEY', _placeholderApiKey);
+      _getEnvKey('GEMINI_API_KEY', _placeholderApiKey) ??
+      _getEnvKey('LLM_API_KEY', _placeholderApiKey);
 
   static String? _getOpenRouterApiKey() =>
       _getEnvKey('OPENROUTER_API_KEY', _openRouterPlaceholderKey);
+
+  static String _geminiModel() {
+    if (!dotenv.isInitialized) return _defaultGeminiModel;
+    final raw =
+        dotenv.env['GEMINI_MODEL']?.trim() ?? dotenv.env['LLM_MODEL']?.trim();
+    if (raw == null || raw.isEmpty) return _defaultGeminiModel;
+    return raw.startsWith('gemini:') ? raw.substring('gemini:'.length) : raw;
+  }
+
+  static Uri _geminiEndpoint() {
+    return Uri.parse(
+      'https://generativelanguage.googleapis.com/v1beta/models/${_geminiModel()}:generateContent',
+    );
+  }
+
+  static Uri _openRouterEndpoint() {
+    final base = dotenv.isInitialized
+        ? dotenv.env['OPENROUTER_BASE_URL']?.trim()
+        : null;
+    final cleanBase = (base == null || base.isEmpty)
+        ? _defaultOpenRouterBaseUrl
+        : base.replaceAll(RegExp(r'/+$'), '');
+    return Uri.parse('$cleanBase/chat/completions');
+  }
+
+  static String _openRouterAppName() {
+    final raw = dotenv.isInitialized
+        ? dotenv.env['OPENROUTER_APP_NAME']?.trim()
+        : null;
+    return (raw == null || raw.isEmpty) ? _defaultOpenRouterAppName : raw;
+  }
+
+  static bool _preferGemini() {
+    if (!dotenv.isInitialized) return false;
+    final provider = dotenv.env['LLM_PROVIDER']?.trim().toLowerCase();
+    return provider == 'gemini';
+  }
 
   static List<String> _openRouterModels() {
     final raw = dotenv.isInitialized ? dotenv.env['OPENROUTER_MODEL'] : null;
@@ -285,9 +322,9 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
     return custom.isEmpty ? _defaultOpenRouterModels : custom;
   }
 
-  /// Panggil OpenRouter (format OpenAI chat completions). Mengembalikan teks
-  /// jawaban model, atau null jika gagal / kosong.
-  static Future<String?> _openRouterChat({
+  /// Panggil OpenRouter (format OpenAI chat completions).
+  /// Mengembalikan `(text, statusCode)`.
+  static Future<({String? text, int? statusCode})> _openRouterChat({
     required String apiKey,
     required String systemInstruction,
     required List<Map<String, String>> messages,
@@ -310,29 +347,108 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
     try {
       final response = await http
           .post(
-            Uri.parse(_openRouterEndpoint),
+            _openRouterEndpoint(),
             headers: {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer $apiKey',
-              'X-Title': 'Quest Rush',
+              'X-Title': _openRouterAppName(),
             },
             body: jsonEncode(payload),
           )
           .timeout(_openRouterTimeout);
 
-      if (response.statusCode != 200) return null;
+      if (response.statusCode != 200) {
+        return (text: null, statusCode: response.statusCode);
+      }
 
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
       final choices = decoded['choices'] as List<dynamic>?;
-      if (choices == null || choices.isEmpty) return null;
+      if (choices == null || choices.isEmpty) {
+        return (text: null, statusCode: 200);
+      }
 
       final message = choices.first['message'] as Map<String, dynamic>?;
       final content = message?['content']?.toString().trim();
-      if (content == null || content.isEmpty) return null;
-      return content;
+      if (content == null || content.isEmpty) {
+        return (text: null, statusCode: 200);
+      }
+      return (text: content, statusCode: 200);
     } catch (_) {
-      return null;
+      return (text: null, statusCode: null);
     }
+  }
+
+  /// Panggil Gemini generateContent API. Mengembalikan `(text, statusCode)`.
+  static Future<({String? text, int? statusCode})> _geminiChat({
+    required String apiKey,
+    required String systemInstruction,
+    required List<Map<String, dynamic>> contents,
+    required double temperature,
+    required int maxOutputTokens,
+    String? responseMimeType,
+    Map<String, dynamic>? responseSchema,
+  }) async {
+    final generationConfig = <String, dynamic>{
+      'temperature': temperature,
+      'maxOutputTokens': maxOutputTokens,
+      'responseMimeType': ?responseMimeType,
+      'responseSchema': ?responseSchema,
+    };
+    final payload = {
+      'systemInstruction': {
+        'parts': [
+          {'text': systemInstruction},
+        ],
+      },
+      'contents': contents,
+      'generationConfig': generationConfig,
+    };
+
+    try {
+      final response = await http
+          .post(
+            _geminiEndpoint(),
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(_requestTimeout);
+
+      if (response.statusCode != 200) {
+        return (text: null, statusCode: response.statusCode);
+      }
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      final candidates = decoded['candidates'] as List<dynamic>?;
+      if (candidates == null || candidates.isEmpty) {
+        return (text: null, statusCode: 200);
+      }
+
+      final content = candidates.first['content'] as Map<String, dynamic>?;
+      final parts = content?['parts'] as List<dynamic>?;
+      final text = parts != null && parts.isNotEmpty
+          ? parts.first['text']?.toString().trim()
+          : null;
+
+      return (text: (text == null || text.isEmpty) ? null : text, statusCode: 200);
+    } catch (_) {
+      return (text: null, statusCode: null);
+    }
+  }
+
+  static String _formatSageErrorMessage(int? statusCode) {
+    if (statusCode == 429) {
+      return 'Batas kuota harian AI sedang penuh (HTTP 429). '
+          'Tunggu reset kuota atau periksa API key di .env!';
+    }
+    if (statusCode != null && statusCode != 200) {
+      return 'Koneksi ke Menara Sage terganggu (HTTP $statusCode). '
+          'Fokuslah terlebih dahulu pada quest dengan tenggat terdekat!';
+    }
+    return 'Jalur komunikasi ke Menara Sage terputus. '
+        'Periksa koneksi internetmu, lalu selesaikan quest yang paling mendesak!';
   }
 
   /// Ambil objek JSON dari balasan model, termasuk yang dibungkus code fence.
@@ -553,105 +669,59 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
     }
 
     final messages = _buildSageMessages(chatHistory, gameStateContext);
+    final providers = _preferGemini()
+        ? <String>['gemini', 'openrouter']
+        : <String>['openrouter', 'gemini'];
+    int? lastStatus;
 
-    if (openRouterKey != null) {
-      final reply = await _openRouterChat(
-        apiKey: openRouterKey,
-        systemInstruction: _sageActionSystemInstruction,
-        messages: messages.openRouterMessages,
-        temperature: 0.7,
-        maxTokens: 1500,
-      );
-      if (reply != null && reply.isNotEmpty) {
-        return parseSageResponse(reply);
-      }
-      return const SageResponse(
-        reply:
-            'Jalur komunikasi ke Menara Sage terputus. '
-            'Periksa koneksi internetmu, lalu selesaikan quest yang paling mendesak!',
-      );
-    }
-
-    final geminiKey = apiKey!;
-    final payload = {
-      'systemInstruction': {
-        'parts': [
-          {'text': _sageActionSystemInstruction},
-        ],
-      },
-      'contents': messages.geminiContents,
-      'generationConfig': {
-        'temperature': 0.7,
-        'maxOutputTokens': 1024,
-        'responseMimeType': 'application/json',
-        'responseSchema': {
-          'type': 'OBJECT',
-          'properties': {
-            'reply': {'type': 'STRING'},
-            'suggested_quests': {
-              'type': 'ARRAY',
-              'items': {
-                'type': 'OBJECT',
-                'properties': {
-                  'title': {'type': 'STRING'},
-                  'difficulty': {
-                    'type': 'STRING',
-                    'enum': ['easy', 'medium', 'hard'],
+    for (final provider in providers) {
+      if (provider == 'gemini' && apiKey != null) {
+        final res = await _geminiChat(
+          apiKey: apiKey,
+          systemInstruction: _sageActionSystemInstruction,
+          contents: messages.geminiContents,
+          temperature: 0.7,
+          maxOutputTokens: 1024,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            'type': 'OBJECT',
+            'properties': {
+              'reply': {'type': 'STRING'},
+              'suggested_quests': {
+                'type': 'ARRAY',
+                'items': {
+                  'type': 'OBJECT',
+                  'properties': {
+                    'title': {'type': 'STRING'},
+                    'difficulty': {
+                      'type': 'STRING',
+                      'enum': ['easy', 'medium', 'hard'],
+                    },
+                    'deadline_iso': {'type': 'STRING', 'nullable': true},
                   },
-                  'deadline_iso': {'type': 'STRING', 'nullable': true},
+                  'required': ['title', 'difficulty'],
                 },
-                'required': ['title', 'difficulty'],
               },
             },
+            'required': ['reply', 'suggested_quests'],
           },
-          'required': ['reply', 'suggested_quests'],
-        },
-      },
-    };
-
-    try {
-      final response = await http
-          .post(
-            Uri.parse(_endpoint),
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': geminiKey,
-            },
-            body: jsonEncode(payload),
-          )
-          .timeout(_requestTimeout);
-
-      if (response.statusCode != 200) {
-        return SageResponse(
-          reply:
-              'Koneksi ke Menara Sage terganggu (HTTP ${response.statusCode}). '
-              'Fokuslah terlebih dahulu pada quest dengan tenggat terdekat!',
         );
-      }
-
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      final candidates = decoded['candidates'] as List<dynamic>?;
-      if (candidates == null || candidates.isEmpty) {
-        return const SageResponse(
-          reply:
-              'Sage tidak memberikan jawaban. Prioritaskan quest dengan sisa waktu paling sedikit.',
+        if (res.text != null) return parseSageResponse(res.text);
+        lastStatus = res.statusCode;
+      } else if (provider == 'openrouter' && openRouterKey != null) {
+        final res = await _openRouterChat(
+          apiKey: openRouterKey,
+          systemInstruction: _sageActionSystemInstruction,
+          messages: messages.openRouterMessages,
+          temperature: 0.7,
+          maxTokens: 1500,
         );
+        if (res.text != null) return parseSageResponse(res.text);
+        lastStatus = res.statusCode;
       }
-
-      final content = candidates.first['content'] as Map<String, dynamic>?;
-      final parts = content?['parts'] as List<dynamic>?;
-      final text = parts != null && parts.isNotEmpty
-          ? parts.first['text']?.toString().trim()
-          : null;
-
-      return parseSageResponse(text);
-    } catch (_) {
-      return const SageResponse(
-        reply:
-            'Jalur komunikasi ke Menara Sage terputus. '
-            'Periksa koneksi internetmu, lalu selesaikan quest yang paling mendesak!',
-      );
     }
+
+    return SageResponse(reply: _formatSageErrorMessage(lastStatus));
   }
 
   /// Mengirim riwayat percakapan ke persona Sage dengan menyuntikkan [gameStateContext]
@@ -675,72 +745,36 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
     }
 
     final messages = _buildSageMessages(chatHistory, gameStateContext);
+    final providers = _preferGemini()
+        ? <String>['gemini', 'openrouter']
+        : <String>['openrouter', 'gemini'];
+    int? lastStatus;
 
-    if (openRouterKey != null) {
-      final reply = await _openRouterChat(
-        apiKey: openRouterKey,
-        systemInstruction: _sageSystemInstruction,
-        messages: messages.openRouterMessages,
-        temperature: 0.7,
-        maxTokens: 1500,
-      );
-      if (reply != null && reply.isNotEmpty) return reply;
-      return 'Jalur komunikasi ke Menara Sage terputus. '
-          'Periksa koneksi internetmu, lalu selesaikan quest yang paling mendesak!';
+    for (final provider in providers) {
+      if (provider == 'gemini' && apiKey != null) {
+        final res = await _geminiChat(
+          apiKey: apiKey,
+          systemInstruction: _sageSystemInstruction,
+          contents: messages.geminiContents,
+          temperature: 0.7,
+          maxOutputTokens: 512,
+        );
+        if (res.text != null) return res.text!;
+        lastStatus = res.statusCode;
+      } else if (provider == 'openrouter' && openRouterKey != null) {
+        final res = await _openRouterChat(
+          apiKey: openRouterKey,
+          systemInstruction: _sageSystemInstruction,
+          messages: messages.openRouterMessages,
+          temperature: 0.7,
+          maxTokens: 1500,
+        );
+        if (res.text != null) return res.text!;
+        lastStatus = res.statusCode;
+      }
     }
-    // apiKey dijamin tidak null di sini karena sudah dicek di atas.
-    final geminiKey = apiKey!;
 
-    final payload = {
-      'systemInstruction': {
-        'parts': [
-          {'text': _sageSystemInstruction},
-        ],
-      },
-      'contents': messages.geminiContents,
-      'generationConfig': {
-        'temperature': 0.7,
-        'maxOutputTokens': 512,
-      },
-    };
-
-    try {
-      final response = await http
-          .post(
-            Uri.parse(_endpoint),
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': geminiKey,
-            },
-            body: jsonEncode(payload),
-          )
-          .timeout(_requestTimeout);
-
-      if (response.statusCode != 200) {
-        return 'Koneksi ke Menara Sage terganggu (HTTP ${response.statusCode}). '
-            'Fokuslah terlebih dahulu pada quest dengan tenggat terdekat!';
-      }
-
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      final candidates = decoded['candidates'] as List<dynamic>?;
-      if (candidates == null || candidates.isEmpty) {
-        return 'Sage tidak memberikan jawaban. Prioritaskan quest dengan sisa waktu paling sedikit.';
-      }
-
-      final content = candidates.first['content'] as Map<String, dynamic>?;
-      final parts = content?['parts'] as List<dynamic>?;
-      final text = parts != null && parts.isNotEmpty
-          ? parts.first['text']?.toString().trim()
-          : null;
-
-      if (text == null || text.isEmpty) {
-        return 'Kabut menyelimuti ramalan Sage. Selesaikan quest terpentingmu sekarang!';
-      }
-      return text;
-    } catch (_) {
-      return 'Jalur komunikasi ke Menara Sage terputus. '
-          'Periksa koneksi internetmu, lalu selesaikan quest yang paling mendesak!';
-    }
+    return _formatSageErrorMessage(lastStatus);
   }
 
   /// Mengambil 1 soal teka-teki Sphinx secara acak dari kategori pengetahuan umum,
@@ -751,55 +785,53 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
     final topic = _sphinxTopics[random.nextInt(_sphinxTopics.length)];
     final openRouterKey = _getOpenRouterApiKey();
     final apiKey = _getApiKey();
+    final providers = _preferGemini()
+        ? <String>['gemini', 'openrouter']
+        : <String>['openrouter', 'gemini'];
 
-    if (openRouterKey != null) {
-      final rawReply = await _openRouterChat(
-        apiKey: openRouterKey,
-        systemInstruction: _sphinxSystemInstruction,
-        messages: [
-          {
-            'role': 'user',
-            'content':
-                'Buatlah 1 teka-teki pilihan ganda berbahasa Indonesia dengan '
-                'topik: $topic. Balas HANYA dengan JSON valid tanpa markdown, '
-                'dengan field: riddle_intro (string), question (string), '
-                'options (array berisi tepat 4 string), correct_index '
-                '(integer 0-3), explanation (string).',
-          },
-        ],
-        temperature: 0.9,
-        maxTokens: 1500,
-      );
-      final parsed = parseSphinxReply(rawReply);
-      if (parsed != null) {
-        await _cacheSphinxQuestion(jsonEncode(parsed));
-        return parsed;
-      }
-      // Gagal dari OpenRouter: tetap coba Gemini jika ada, lalu fallback offline.
-    }
-
-    if (apiKey != null) {
-      final payload = {
-        'systemInstruction': {
-          'parts': [
-            {'text': _sphinxSystemInstruction},
+    for (final provider in providers) {
+      if (provider == 'openrouter' && openRouterKey != null) {
+        final res = await _openRouterChat(
+          apiKey: openRouterKey,
+          systemInstruction: _sphinxSystemInstruction,
+          messages: [
+            {
+              'role': 'user',
+              'content':
+                  'Buatlah 1 teka-teki pilihan ganda berbahasa Indonesia dengan '
+                  'topik: $topic. Balas HANYA dengan JSON valid tanpa markdown, '
+                  'dengan field: riddle_intro (string), question (string), '
+                  'options (array berisi tepat 4 string), correct_index '
+                  '(integer 0-3), explanation (string).',
+            },
           ],
-        },
-        'contents': [
-          {
-            'role': 'user',
-            'parts': [
-              {
-                'text':
-                    'Buatlah 1 teka-teki pilihan ganda berbahasa Indonesia dengan topik: $topic.',
-              },
-            ],
-          },
-        ],
-        'generationConfig': {
-          'temperature': 0.9,
-          'responseMimeType': 'application/json',
-          'responseSchema': {
+          temperature: 0.9,
+          maxTokens: 1500,
+        );
+        final parsed = parseSphinxReply(res.text);
+        if (parsed != null) {
+          await _cacheSphinxQuestion(jsonEncode(parsed));
+          return parsed;
+        }
+      } else if (provider == 'gemini' && apiKey != null) {
+        final res = await _geminiChat(
+          apiKey: apiKey,
+          systemInstruction: _sphinxSystemInstruction,
+          contents: [
+            {
+              'role': 'user',
+              'parts': [
+                {
+                  'text':
+                      'Buatlah 1 teka-teki pilihan ganda berbahasa Indonesia dengan topik: $topic.',
+                },
+              ],
+            },
+          ],
+          temperature: 0.9,
+          maxOutputTokens: 1024,
+          responseMimeType: 'application/json',
+          responseSchema: {
             'type': 'OBJECT',
             'properties': {
               'riddle_intro': {'type': 'STRING'},
@@ -819,40 +851,12 @@ Pastikan opsi jawaban hanya 4 buah, correct_index adalah integer 0 sampai 3 yang
               'explanation',
             ],
           },
-        },
-      };
-
-      try {
-        final response = await http
-            .post(
-              Uri.parse(_endpoint),
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': apiKey,
-              },
-              body: jsonEncode(payload),
-            )
-            .timeout(_requestTimeout);
-
-        if (response.statusCode == 200) {
-          final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-          final candidates = decoded['candidates'] as List<dynamic>?;
-          final content = candidates != null && candidates.isNotEmpty
-              ? candidates.first['content'] as Map<String, dynamic>?
-              : null;
-          final parts = content?['parts'] as List<dynamic>?;
-          final rawJson = parts != null && parts.isNotEmpty
-              ? parts.first['text']?.toString().trim()
-              : null;
-
-          final parsed = parseSphinxReply(rawJson);
-          if (parsed != null) {
-            await _cacheSphinxQuestion(jsonEncode(parsed));
-            return parsed;
-          }
+        );
+        final parsed = parseSphinxReply(res.text);
+        if (parsed != null) {
+          await _cacheSphinxQuestion(jsonEncode(parsed));
+          return parsed;
         }
-      } catch (_) {
-        // Fallback ke soal offline di bawah
       }
     }
 
