@@ -25,7 +25,6 @@ class ArenaTab extends StatefulWidget {
   final SageAvatar sageAvatar;
   final int inventoryCount;
   final int heroAtk;
-  final int playerMaxLp;
   final bool isRageActive;
   final bool isWisdomActive;
   final bool weaknessRule;
@@ -65,7 +64,6 @@ class ArenaTab extends StatefulWidget {
     required this.sageAvatar,
     required this.inventoryCount,
     required this.heroAtk,
-    required this.playerMaxLp,
     required this.isRageActive,
     required this.isWisdomActive,
     required this.weaknessRule,
@@ -562,51 +560,7 @@ class _ArenaTabState extends State<ArenaTab>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Flexible(
-          flex: 5,
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 158),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.95),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  border: Border.all(color: Colors.white),
-                  boxShadow: AppColors.cardShadow,
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      AppIcons.favorite,
-                      size: 13,
-                      color: AppColors.heroLp,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: _AnimatedBar(
-                        value: 1.0,
-                        color: AppColors.heroLp,
-                        height: 8,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${widget.playerMaxLp} LP',
-                      style: AppTextStyles.labelXs.copyWith(
-                        fontFeatures: kTabularFigures,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+        const Spacer(flex: 5),
         const SizedBox(width: 8),
         Flexible(
           flex: 6,

@@ -239,7 +239,6 @@ class _MainGameShellState extends State<MainGameShell>
   int get _xpToNextLevel => _playerLevel * 100;
   int get _currentBossGoldReward => 50 + (_bossLevel * 25);
   int get _weaponUpgradeCost => 50 + (_weaponLevel * 35);
-  int get _playerMaxLp => 100;
   int get _heroAtk => 30 + _bonusWeaponDamage + (_playerLevel * 2);
   int get _inventoryCount => _ragePotions + _wisdomElixirs + _meteorScrolls;
   SageAvatar get _sageAvatar => sageAvatarById(_sageAvatarId);
@@ -1009,7 +1008,6 @@ $questSummary
           inventoryCount: _inventoryCount,
           playerLevel: _playerLevel,
           heroAtk: _heroAtk,
-          playerMaxLp: _playerMaxLp,
           isRageActive: _isRageActive,
           isWisdomActive: _isWisdomActive,
           weaknessRule: _weaknessRule,

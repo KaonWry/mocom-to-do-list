@@ -21,6 +21,7 @@ void main() {
       expect(find.text('Morning Hydration & Stretch'), findsOneWidget);
       expect(find.text('2x Easy Hit'), findsOneWidget);
       expect(find.text('Misty Slime'), findsOneWidget);
+      expect(find.textContaining('LP'), findsNothing);
       // 4 default quests on the board
       expect(find.text('4'), findsWidgets);
     },
