@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocom_to_do_list/main.dart';
 import 'package:mocom_to_do_list/screens/app_blocker_screen.dart';
 import 'package:mocom_to_do_list/services/app_blocker_service.dart';
+import 'package:mocom_to_do_list/theme/app_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeAppBlockerService extends AppBlockerService {
@@ -144,6 +145,7 @@ void main() {
   testWidgets(
     'AppBlockerScreen lets user add ransom apps manually and blocks removal while locked',
     (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
       final fakeService = FakeAppBlockerService();
 
       await tester.pumpWidget(
@@ -195,7 +197,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('STATUS: TERKUNCI'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.lock_outline));
+      await tester.tap(find.byIcon(AppIcons.lock).last);
       await tester.pumpAndSettle();
 
       expect(fakeService.blockedPackages, ['com.example.social']);
@@ -264,23 +266,23 @@ void main() {
       // Overdue incomplete quest MUST remain in Arena marked as TERLAMBAT and cannot be deleted
       expect(find.text('Overdue Task'), findsOneWidget);
       expect(find.text('TERLAMBAT'), findsOneWidget);
-      final overdueTile = find.ancestor(
+      final overdueCard = find.ancestor(
         of: find.text('Overdue Task'),
-        matching: find.byType(ListTile),
-      );
+        matching: find.byType(AnimatedContainer),
+      ).first;
       final overdueTrailingButton = tester.widget<IconButton>(
-        find.descendant(of: overdueTile, matching: find.byType(IconButton)).last,
+        find.descendant(of: overdueCard, matching: find.byType(IconButton)),
       );
       expect(overdueTrailingButton.onPressed, isNull);
 
       // Deleting an active quest must NOT unlock
-      await tester.tap(find.byIcon(Icons.delete_outline).last);
+      await tester.tap(find.byIcon(AppIcons.delete).last);
       await tester.pumpAndSettle();
       expect(fakeBlocker.unlockCalls, 0);
       expect(fakeBlocker.isAppsLocked, isTrue);
 
       // Completing the overdue quest itself MUST unlock and move it to History
-      await tester.tap(find.byIcon(Icons.radio_button_unchecked).first);
+      await tester.tap(find.bySemanticsLabel('Complete Overdue Task'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Serang!'));
       await tester.pumpAndSettle();
@@ -293,11 +295,16 @@ void main() {
         findsNothing,
       );
 
-      // Tapping Settings in the bottom navbar shows the embedded AppBlockerScreen
-      await tester.tap(find.text('Settings'));
+      // Let the completion snackbar clear, then open Settings from the Hub rail
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Upgrade'));
+      await tester.pumpAndSettle();
+      expect(find.text('Level Up'), findsOneWidget);
+      await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('APLIKASI SANDERA (1)'), findsOneWidget);
-      expect(find.text('Pengaturan Kunci Aplikasi'), findsNothing);
+      expect(find.text('Pengaturan Kunci Aplikasi'), findsOneWidget);
     },
   );
 }

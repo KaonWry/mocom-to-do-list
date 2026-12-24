@@ -2,16 +2,33 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 enum QuestDifficulty {
-  easy('Easy', 15, 10, 15, Color(0xFF4CAF50), Icons.shield_outlined),
+  easy(
+    'Easy',
+    15,
+    10,
+    15,
+    Color(0xFF7BB3A3),
+    Icons.shield_outlined,
+    Color(0xFFD4EEFC),
+  ),
   medium(
     'Medium',
     30,
     25,
     25,
-    Color(0xFFFF9800),
+    Color(0xFFF2B84B),
     Icons.local_fire_department,
+    Color(0xFFFCE99F),
   ),
-  hard('Hard', 50, 50, 40, Color(0xFFE63946), Icons.whatshot);
+  hard(
+    'Hard',
+    45,
+    50,
+    40,
+    Color(0xFFF27979),
+    Icons.whatshot,
+    Color(0xFFFAD2CF),
+  );
 
   final String label;
   final int damage;
@@ -19,6 +36,7 @@ enum QuestDifficulty {
   final int penaltyGold;
   final Color color;
   final IconData icon;
+  final Color chipColor;
 
   const QuestDifficulty(
     this.label,
@@ -27,6 +45,7 @@ enum QuestDifficulty {
     this.penaltyGold,
     this.color,
     this.icon,
+    this.chipColor,
   );
 }
 

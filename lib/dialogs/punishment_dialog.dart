@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/quest.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_theme.dart';
 
 Future<void> showPunishmentDialog(
   BuildContext context, {
@@ -13,18 +15,29 @@ Future<void> showPunishmentDialog(
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      backgroundColor: const Color(0xFF1C202B),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Row(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      title: Row(
         children: [
-          Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 30),
-          SizedBox(width: 10),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.errorContainer,
+              borderRadius: BorderRadius.circular(AppRadius.base),
+            ),
+            child: const Icon(
+              AppIcons.warning,
+              color: AppColors.error,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 10),
           Text(
             'PUNISHMENT!',
-            style: TextStyle(
-              color: Colors.redAccent,
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppTextStyles.headlineMd.copyWith(color: AppColors.error),
           ),
         ],
       ),
@@ -34,7 +47,9 @@ Future<void> showPunishmentDialog(
         children: [
           Text(
             '${expiredQuests.length} quest telah melewati tenggat waktu! $bossName memulihkan kekuatannya saat kamu lengah:',
-            style: const TextStyle(color: Colors.white70),
+            style: AppTextStyles.bodyMd.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 12),
           ...expiredQuests.map(
@@ -42,10 +57,7 @@ Future<void> showPunishmentDialog(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 '• ${q.title}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+                style: AppTextStyles.labelLg,
               ),
             ),
           ),
@@ -53,23 +65,25 @@ Future<void> showPunishmentDialog(
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.redAccent.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.errorContainer,
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(
-                color: Colors.redAccent.withValues(alpha: 0.5),
+                color: AppColors.error.withValues(alpha: 0.35),
               ),
             ),
             child: Row(
               children: [
-                const Icon(Icons.favorite, color: Colors.redAccent),
+                const Icon(
+                  AppIcons.favorite,
+                  color: AppColors.error,
+                  size: 18,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'HP $bossName kembali penuh ($bossMaxHp/$bossMaxHp HP)!',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.redAccent,
-                      fontSize: 13,
+                    style: AppTextStyles.labelSm.copyWith(
+                      color: AppColors.onErrorContainer,
                     ),
                   ),
                 ),
@@ -81,23 +95,25 @@ Future<void> showPunishmentDialog(
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.orangeAccent.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.tertiaryContainer,
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(
-                  color: Colors.orangeAccent.withValues(alpha: 0.5),
+                  color: AppColors.tertiary.withValues(alpha: 0.35),
                 ),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.lock, color: Colors.orangeAccent),
+                  const Icon(
+                    AppIcons.lock,
+                    color: AppColors.tertiary,
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '$blockedAppsCount aplikasi sandera telah dikunci! Selesaikan 1 quest aktif untuk membukanya.',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.orangeAccent,
-                        fontSize: 13,
+                      style: AppTextStyles.labelSm.copyWith(
+                        color: AppColors.onTertiaryContainer,
                       ),
                     ),
                   ),
@@ -111,8 +127,8 @@ Future<void> showPunishmentDialog(
         FilledButton(
           onPressed: () => Navigator.pop(context),
           style: FilledButton.styleFrom(
-            backgroundColor: Colors.redAccent,
-            foregroundColor: Colors.white,
+            backgroundColor: AppColors.error,
+            foregroundColor: AppColors.onError,
           ),
           child: const Text('Terima Hukuman'),
         ),

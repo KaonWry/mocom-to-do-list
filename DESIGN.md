@@ -1,48 +1,102 @@
-# Quest Rush — EduWave Dark Neo-Grotesque Design System
+# ChronoQuest — Pastel Diorama Design System
+
+Rebuilt 1:1 from the three Stitch reference screens in
+`stitch_chronoquest_gamified_to_do/` (Battle Arena, Hero Upgrade Hub, Sage AI Advisor).
 
 ## Concept & Visual Direction
-Inspired by the **EduWave** dark aesthetic (`media_1795067461132_4c665f86.jpg`): A sleek matte-black canvas paired with high-contrast pastel hero cards (Sage Mint `#9DE3AF` & Warm Peach `#FFA885`), playful rounded typography, and pill-shaped category chips.
+
+A soft clay-toy RPG world on warm paper-like surfaces. The diorama art does the world-building;
+the UI floats above it as white pills, pastel tinted cards and periwinkle actions.
 
 ```
-Territory:   Dark Neo-Grotesque / EduWave
-Emotion:     Focused, modern, sleek, energetic, distraction-free
-Palette:     Matte black background, dark charcoal cards, Sage Mint & Peach accents
-Shapes:      28px generous rounded cards, 18px inner containers, 100px pill buttons
-Typography:  Clean, high-weight neo-grotesque sans with crisp letter-spacing
+Territory:   Pastel Diorama / Soft Clay RPG
+Emotion:     Calm, playful, focused, tactile
+Palette:     Sky blue -> warm cream canvas, white surfaces, periwinkle actions
+Shapes:      18px cards, 24-28px sheets, 999px pills
+Typography:  Nunito (600/700/800) + Spline Sans Mono (600) for timers and numbers
+Icons:       Material Symbols Rounded (filled + outlined instances)
+Motion:      280ms strong ease-out entrances, 130ms press feedback, eased bars, idle float
 ```
 
-## Color System
+## Color System (`lib/theme/app_theme.dart`)
 
-| Role         | Name           | Hex Value   | Usage                                              |
-|--------------|----------------|-------------|----------------------------------------------------|
-| Canvas       | Deep Matte     | `#0C0D11`   | Global scaffold background                         |
-| Card         | Dark Charcoal  | `#16171D`   | Primary quest & shop cards with line `#22242E`     |
-| Elevated     | Charcoal Lift  | `#1E2028`   | Sub-containers & chip backgrounds                  |
-| Sage Mint    | EduWave Sage   | `#9DE3AF`   | Stage Boss Hero card background, success states    |
-| Warm Peach   | EduWave Peach  | `#FFA885`   | Active category pills, Crit markers, primary CTAs  |
-| Ink (Light)  | Pure White     | `#FFFFFF`   | Primary headlines, titles on dark surfaces         |
-| Ink (Dark)   | Onyx Dark      | `#0C0D11`   | Text on Sage Mint / Peach cards                    |
-| Muted        | Slate Ash      | `#858899`   | Subtitles, timestamps, auxiliary labels            |
-| Gold         | Amber Sun      | `#FFC043`   | Gold coins, loot rewards, shop currency            |
-| Danger       | Coral Rose     | `#FF5C5C`   | Urgency warnings, expired quest penalties          |
+| Role | Name | Hex | Usage |
+|---|---|---|---|
+| Sky | Sky Blue | `#C8D9E6` | Arena sky, owl badge border |
+| Canvas | Warm Cream | `#F5F2EB` | Scaffold background |
+| Board | Quest Board | `#F7F5F0` | Quest board, Sage canvas, sheets |
+| Divider | Divider Cream | `#EFECE6` | Stat strip, rails, progress track |
+| Action | Periwinkle | `#7B88C9` | Chips, tracks |
+| Primary | Light Primary | `#4B5895` | CTAs, active dock button, links |
+| Primary container | Periwinkle Tint | `#DDE1FF` | Sage dock button, achievement tiles |
+| Secondary | Sage Teal | `#30685A` | Success, ready states |
+| Secondary container | Sage Mint | `#B2EBDA` | Upgrade dock button |
+| Teal | Sage Teal | `#7BB3A3` | Easy ring, stage progress, weak hit |
+| Gold | Coin Gold | `#F2B84B` | Coins, crit, multipliers |
+| Gold container | Multiplier Gold | `#F6D365` | Multiplier badge |
+| Butter | Butter Yellow | `#FCE99F` | Hits pill, Upgrade dock CTA |
+| Coral | Coral Heart | `#F27979` | Hard ring, boss HP, danger dots |
+| LP | Hero LP | `#76C893` | Hero LP bars |
+| HP tint | Hard Tint | `#FAD2CF` | Hard chips, Sage Guide card |
+| Sky tint | Sky Tint | `#D4EEFC` | Easy chips, Quick Wins card, weakness badge |
+| Text | Slate Text | `#4A5568` | Primary ink on light surfaces |
+| Muted ink | On Surface Variant | `#5D6B7D` | Secondary labels |
+| Outline | Muted Gray | `#8A99AD` | Timestamps, disabled icons |
 
-## Key Architectural Fixes & Upgrades
+## Screens
 
-1. **Bug Title & Header Overflow**:
-   - Resolved the `RenderFlex` overflow / title truncation bug by giving the top app bar a dedicated, single-line clean layout.
-   - Removed the unnecessary notification bell to declutter the header and give breathing space.
-   - Header shows: `Hello, Tasya`, Hero status level, Gold counter pill, and avatar circle.
+### 1. Battle Arena (`lib/screens/arena_tab.dart`)
+- Sky gradient canvas with the clay diorama anchored to the bottom edge (`assets/images/arena_bg.jpg`).
+- Floating stage pill: `Stage N: <stage>` + live mono countdown, boss-HP stage bar, boss portrait.
+- Butter yellow `Hits: N` combo pill (quests finished today).
+- HUD: hero LP pill, boss speech bubble (changes with HP), `2x <Weakness> Hit` badge,
+  boss HP pill and gold multiplier badge (`x1.0 / x1.5 / x2.0`).
+- Stat strip: LP, ATK, Bonus %.
+- White quest board: `Active Quests` + count, Crit Roulette pill (`Crit 2/2 Roll`), `+ Add` pill,
+  staggered quest cards with ring check button, difficulty chip, weakness/crit tags, clock, delete.
+- Floating dock: Upgrade, Battle (active), Sage AI (red dot).
 
-2. **EduWave Sage Mint Hero Card (`BossCard`)**:
-   - Replaced generic card with a vibrant **Sage Mint (`#9DE3AF`)** hero card.
-   - Displays boss level, name, HP meter, and an iconic black pill CTA bar (`Boss Battle Active ▶`).
+### 2. Hero Upgrade Hub (`lib/screens/shop_tab.dart`)
+- Full-bleed clay island (`assets/images/hub_bg.jpg`) with slow ambient drift.
+- Resource pill: gold ticker, LP, gems, hero level. Right utility rail: Settings, Inventory,
+  Achievements, Monster Dex, Shop.
+- Weapon / Armor category buttons + upgrade dock (`Oakwood Blade`, `Mossweave Tunic`, cost, Level Up)
+  and notched center Battle button with active-quest badge.
+- Sheets: Adventurer Shop (weapon, Rage Potion, Wisdom Elixir, Meteor Scroll) and Monster Dex.
 
-3. **Pill Category Chips with Count Badges**:
-   - Active: Peach pill `#FFA885` with dark text and white count badge (`Semua 3`).
-   - Inactive: Dark charcoal `#16171D` with white text and muted count badge (`Easy 1`).
+### 3. Sage AI Advisor (`lib/screens/sage_tab.dart`)
+- Owl mode badges (Tactical / Speed / Lore), 2x2 pastel recommendation cards with mascots:
+  Quick Wins (sort easy first), Urgent Boss (sort by deadline), Weakness Hit (toggle 2x rule,
+  persisted in the run), Sage Guide (FAQ tip).
+- Typewriter reply bubble (tap to open full chat sheet), pill input wired to Gemini via `AiService`,
+  `Apply Smart Quest Order` CTA with confirmation state.
 
-4. **Quest Cards**:
-   - Dark cards (`#16171D`) with rounded 28px corners, category tag, deadline timer, and circular action button (`→`).
+### 4. Supporting surfaces
+- Achievements history (`lib/screens/history_tab.dart`) and App Blocker settings
+  (`lib/screens/app_blocker_screen.dart`) restyled to the same light system; behavior unchanged.
+- Dialogs (add quest, confirm attack, boss defeated, punishment, ransom app picker, Sphinx gate,
+  Sage chat) restyled to white 24px cards with pastel accents.
 
-5. **Floating Navigation Dock**:
-   - Dark pill dock (`#16171D`) floating above the bottom edge with sage active highlights and unread badges.
+## Game Rules Added Alongside the Redesign
+
+- Boss weakness: quests matching the current boss weakness deal **2x DMG** (toggle in Sage).
+- Armor upgrades add `+15 max LP` per level; gems are earned from quests (+15) and boss defeats (+50).
+- Crit Roulette keeps 2 rolls per boss, 1.5x crit; Rage 2x and Wisdom 2x stay one-use.
+- Missing a deadline still resets boss HP, locks ransom apps, and keeps overdue quests undeletable.
+
+## Motion Rules (`lib/theme/animations.dart`)
+
+- Entrances: fade + slide 16px, 280ms, strong ease-out, 45ms stagger per card.
+- Press feedback: scale 0.95, 130ms ease-out; disabled controls stay static.
+- Ambient loops (diorama drift, mascot float, pulse dots) pause for reduced motion and tests.
+- Combat: floating damage pill rises 44px and fades in 850ms; arena wiggles 320ms; HP bars tween 280ms.
+- Numbers use tabular figures via `kTabularFigures`.
+
+## Assets
+
+- `assets/images/arena_bg.jpg`, `hub_bg.jpg` — extracted from the reference HTML.
+- `assets/images/mascot_owl.png`, `mascot_hourglass.png`, `mascot_flame.png`, `mascot_orb.png`,
+  `mascot_scroll.png` — reference Sage art.
+- `assets/images/boss_slime.jpg`, `boss_golem.jpg`, `boss_knight.jpg`, `boss_dragon.jpg`,
+  `boss_wisp.jpg` — AI-generated clay boss portraits (same palette/style).
+- `assets/fonts/` — Nunito (600/700/800), Spline Sans Mono (600), Material Symbols Rounded.

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/quest.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 
 Future<Quest?> showAddQuestDialog(BuildContext context) {
@@ -31,11 +33,7 @@ class _AddQuestDialogState extends State<AddQuestDialog> {
   void _showFeedback(String message) {
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
+      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
     );
   }
 
@@ -86,11 +84,28 @@ class _AddQuestDialogState extends State<AddQuestDialog> {
     Navigator.pop(context, quest);
   }
 
+  Widget _deadlineChip(String label, VoidCallback onTap) {
+    return ActionChip(
+      backgroundColor: AppColors.surfaceContainer,
+      side: BorderSide.none,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      label: Text(
+        label,
+        style: AppTextStyles.labelSm.copyWith(color: AppColors.onSurface),
+      ),
+      onPressed: onTap,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: const Color(0xFF1C202B),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
@@ -103,25 +118,40 @@ class _AddQuestDialogState extends State<AddQuestDialog> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.add_task, color: Color(0xFFFFB703), size: 22),
-                      SizedBox(width: 8),
-                      Text(
-                        'Tambah Quest Baru',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryContainer,
+                            borderRadius: BorderRadius.circular(AppRadius.base),
+                          ),
+                          child: const Icon(
+                            AppIcons.addTask,
+                            color: AppColors.onPrimaryContainer,
+                            size: 19,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            'Tambah Quest Baru',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.headlineMd,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: const Icon(AppIcons.close, size: 18),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
-                    color: Colors.white54,
+                    color: AppColors.mutedGray,
                   ),
                 ],
               ),
@@ -135,174 +165,123 @@ class _AddQuestDialogState extends State<AddQuestDialog> {
                       TextField(
                         controller: _titleController,
                         autofocus: true,
+                        style: AppTextStyles.bodyMd,
                         decoration: InputDecoration(
                           hintText: 'Contoh: Selesaikan bab 2 skripsi...',
                           filled: true,
-                          fillColor: const Color(0xFF11131A),
+                          fillColor: AppColors.surfaceContainer,
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                             borderSide: BorderSide.none,
                           ),
                         ),
                       ),
                       const SizedBox(height: 14),
-                      const Text(
+                      Text(
                         'Tingkat Kesulitan (Damage vs Punishment):',
-                        style: TextStyle(fontSize: 13, color: Colors.white70),
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
                       ),
-                      const SizedBox(height: 6),
-                      Theme(
-                        data: Theme.of(context).copyWith(
-                          splashColor: Colors.transparent,
-                          highlightColor: Colors.transparent,
-                          splashFactory: NoSplash.splashFactory,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: QuestDifficulty.values.map((diff) {
-                            final isSelected = _selectedDifficulty == diff;
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: ChoiceChip(
-                                label: SizedBox(
-                                  width: double.infinity,
-                                  child: Text(
-                                    '${diff.label} (${diff.damage} DMG | Penalti: Reset HP Boss)',
-                                  ),
-                                ),
-                                selected: isSelected,
-                                selectedColor: diff.color.withValues(
-                                  alpha: 0.25,
-                                ),
-                                labelStyle: TextStyle(
-                                  fontSize: 12,
-                                  color: isSelected
-                                      ? diff.color
-                                      : Colors.white70,
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                ),
-                                pressElevation: 0,
-                                onSelected: (_) {
-                                  setState(() {
-                                    _selectedDifficulty = diff;
-                                  });
-                                },
-                              ),
-                            );
-                          }).toList(),
-                        ),
+                      const SizedBox(height: 8),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: QuestDifficulty.values.map((diff) {
+                          final isSelected = _selectedDifficulty == diff;
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: PressableChip(
+                              selected: isSelected,
+                              color: diff.color,
+                              tint: diff.chipColor,
+                              label:
+                                  '${diff.label} (${diff.damage} DMG | Penalti: Reset HP Boss)',
+                              onTap: () =>
+                                  setState(() => _selectedDifficulty = diff),
+                            ),
+                          );
+                        }).toList(),
                       ),
                       const SizedBox(height: 14),
-                      const Text(
+                      Text(
                         'Tenggat Waktu (Deadline):',
-                        style: TextStyle(fontSize: 13, color: Colors.white70),
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 8,
                         runSpacing: 6,
                         children: [
-                          ActionChip(
-                            avatar: const Icon(
-                              Icons.timer,
-                              size: 16,
-                              color: Colors.redAccent,
-                            ),
-                            label: const Text(
-                              '+10 detik (DEBUG)',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _selectedDeadline = DateTime.now().add(
-                                  const Duration(seconds: 10),
-                                );
-                              });
-                            },
-                          ),
-                          ActionChip(
-                            label: const Text(
-                              '+1 Jam',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _selectedDeadline = DateTime.now().add(
-                                  const Duration(hours: 1),
-                                );
-                              });
-                            },
-                          ),
-                          ActionChip(
-                            label: const Text(
-                              '+3 Jam',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _selectedDeadline = DateTime.now().add(
-                                  const Duration(hours: 3),
-                                );
-                              });
-                            },
-                          ),
-                          ActionChip(
-                            label: const Text(
-                              'Besok',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _selectedDeadline = DateTime.now().add(
-                                  const Duration(days: 1),
-                                );
-                              });
-                            },
-                          ),
+                          _deadlineChip('+10 detik (DEBUG)', () {
+                            setState(() {
+                              _selectedDeadline = DateTime.now().add(
+                                const Duration(seconds: 10),
+                              );
+                            });
+                          }),
+                          _deadlineChip('+1 Jam', () {
+                            setState(() {
+                              _selectedDeadline = DateTime.now().add(
+                                const Duration(hours: 1),
+                              );
+                            });
+                          }),
+                          _deadlineChip('+3 Jam', () {
+                            setState(() {
+                              _selectedDeadline = DateTime.now().add(
+                                const Duration(hours: 3),
+                              );
+                            });
+                          }),
+                          _deadlineChip('Besok', () {
+                            setState(() {
+                              _selectedDeadline = DateTime.now().add(
+                                const Duration(days: 1),
+                              );
+                            });
+                          }),
                         ],
                       ),
                       const SizedBox(height: 10),
                       InkWell(
                         onTap: _pickCustomDateTime,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 12,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF11131A),
-                            borderRadius: BorderRadius.circular(12),
+                            color: AppColors.skyTint.withValues(alpha: 0.6),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                             border: Border.all(
-                              color: const Color(0xFFFFB703)
-                                  .withValues(alpha: 0.4),
+                              color: AppColors.primary.withValues(alpha: 0.25),
                             ),
                           ),
                           child: Row(
                             children: [
                               const Icon(
-                                Icons.event_available,
-                                color: Color(0xFFFFB703),
-                                size: 20,
+                                AppIcons.eventAvailable,
+                                color: AppColors.primary,
+                                size: 18,
                               ),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   'Batas: ${formatDateTime(_selectedDeadline)}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13,
-                                  ),
+                                  style: AppTextStyles.labelSm,
                                 ),
                               ),
-                              const Text(
+                              Text(
                                 'Ubah',
-                                style: TextStyle(
-                                  color: Color(0xFFFFB703),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
+                                style: AppTextStyles.labelSm.copyWith(
+                                  color: AppColors.primary,
                                 ),
                               ),
                             ],
@@ -319,9 +298,6 @@ class _AddQuestDialogState extends State<AddQuestDialog> {
                   Expanded(
                     child: TextButton(
                       onPressed: () => Navigator.pop(context),
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white60,
-                      ),
                       child: const Text('Batal'),
                     ),
                   ),
@@ -330,21 +306,73 @@ class _AddQuestDialogState extends State<AddQuestDialog> {
                     flex: 2,
                     child: FilledButton.icon(
                       onPressed: _saveQuest,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFFFB703),
-                        foregroundColor: Colors.black,
-                      ),
-                      icon: const Icon(Icons.add_task),
-                      label: const Text(
-                        'Simpan Quest',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                      icon: const Icon(AppIcons.addTask, size: 18),
+                      label: const Text('Simpan Quest'),
                     ),
                   ),
                 ],
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class PressableChip extends StatelessWidget {
+  final bool selected;
+  final Color color;
+  final Color tint;
+  final String label;
+  final VoidCallback onTap;
+
+  const PressableChip({
+    super.key,
+    required this.selected,
+    required this.color,
+    required this.tint,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: AppDurations.micro,
+        curve: AppCurves.easeOut,
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? tint : AppColors.surfaceContainer,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(
+            color: selected ? color : Colors.transparent,
+            width: 1.6,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              selected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              size: 16,
+              color: selected ? color : AppColors.mutedGray,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: AppTextStyles.labelSm.copyWith(
+                  color: selected ? AppColors.onSurface : AppColors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

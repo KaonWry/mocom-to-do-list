@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/quest.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_theme.dart';
 
 Future<bool?> showConfirmQuestDialog(
   BuildContext context, {
@@ -12,102 +14,145 @@ Future<bool?> showConfirmQuestDialog(
   required int weaponLevel,
   required bool isRageActive,
   required bool isWisdomActive,
+  bool isWeakness = false,
 }) {
   return showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      backgroundColor: const Color(0xFF1C202B),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Row(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      title: Row(
         children: [
-          Icon(Icons.task_alt, color: Color(0xFFFFB703)),
-          SizedBox(width: 10),
-          Text('Konfirmasi Quest'),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.butterYellow,
+              borderRadius: BorderRadius.circular(AppRadius.base),
+            ),
+            child: const Icon(
+              AppIcons.swords,
+              color: AppColors.onSurface,
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text('Konfirmasi Quest', style: AppTextStyles.headlineMd),
+          ),
         ],
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Apakah kamu yakin sudah menyelesaikan tugas ini sebelum tenggat waktu?',
-            style: TextStyle(color: Colors.white70),
+            style: AppTextStyles.bodyMd.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 12),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFF11131A),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white12),
+              color: AppColors.questBoard,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: AppColors.dividerCream),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  quest.title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
+                Text(quest.title, style: AppTextStyles.titleMd),
                 const SizedBox(height: 8),
-                Text(
-                  '• Total Serangan: -$previewDamage HP ke $bossName',
-                  style: const TextStyle(
-                    color: Color(0xFFE63946),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
+                Row(
+                  children: [
+                    const Icon(
+                      AppIcons.swords,
+                      size: 15,
+                      color: AppColors.coralHeart,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Total Serangan: -$previewDamage HP ke $bossName',
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: AppColors.coralHeart,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  '• Hadiah EXP: +$previewXp XP',
-                  style: const TextStyle(
-                    color: Color(0xFFFFB703),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(
+                      AppIcons.star,
+                      size: 15,
+                      color: AppColors.coinGold,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Hadiah EXP: +$previewXp XP',
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: AppColors.tertiary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 if (isCritical ||
+                    isWeakness ||
                     bonusWeaponDamage > 0 ||
                     isRageActive ||
                     isWisdomActive) ...[
-                  const Divider(height: 16, color: Colors.white12),
-                  const Text(
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Divider(),
+                  ),
+                  Text(
                     'Bonus Aktif:',
-                    style: TextStyle(fontSize: 11, color: Colors.white54),
+                    style: AppTextStyles.labelXs.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
                   ),
                   if (bonusWeaponDamage > 0)
                     Text(
                       '  + Senjata Lv.$weaponLevel (+$bonusWeaponDamage Base DMG)',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Colors.lightBlueAccent,
+                      style: AppTextStyles.labelXs.copyWith(
+                        color: AppColors.primary,
                       ),
                     ),
                   if (isCritical)
-                    const Text(
+                    Text(
                       '  + Target Roulette (1.5x CRIT)',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFFFFB703),
+                      style: AppTextStyles.labelXs.copyWith(
+                        color: AppColors.tertiary,
+                      ),
+                    ),
+                  if (isWeakness)
+                    Text(
+                      '  + Weakness Hit (2x DMG)',
+                      style: AppTextStyles.labelXs.copyWith(
+                        color: AppColors.secondary,
                       ),
                     ),
                   if (isRageActive)
-                    const Text(
+                    Text(
                       '  + Rage Potion (2x DMG)',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.orangeAccent,
+                      style: AppTextStyles.labelXs.copyWith(
+                        color: AppColors.coralHeart,
                       ),
                     ),
                   if (isWisdomActive)
-                    const Text(
+                    Text(
                       '  + Wisdom Elixir (2x EXP)',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.purpleAccent,
+                      style: AppTextStyles.labelXs.copyWith(
+                        color: AppColors.mysticPurple,
                       ),
                     ),
                 ],
@@ -119,19 +164,12 @@ Future<bool?> showConfirmQuestDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Batal', style: TextStyle(color: Colors.white54)),
+          child: const Text('Batal'),
         ),
         FilledButton.icon(
           onPressed: () => Navigator.pop(context, true),
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFFFB703),
-            foregroundColor: Colors.black,
-          ),
-          icon: const Icon(Icons.bolt, size: 18),
-          label: const Text(
-            'Serang!',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
+          icon: const Icon(AppIcons.bolt, size: 17),
+          label: const Text('Serang!'),
         ),
       ],
     ),

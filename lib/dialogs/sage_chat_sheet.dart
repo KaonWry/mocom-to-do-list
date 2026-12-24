@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../services/ai_service.dart';
+import '../theme/animations.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_theme.dart';
 
 Future<void> showSageChatSheet(
   BuildContext context, {
@@ -34,11 +37,6 @@ class SageChatSheet extends StatefulWidget {
 
 class _SageChatSheetState extends State<SageChatSheet>
     with SingleTickerProviderStateMixin {
-  static const Color _bgColor = Color(0xFF11131A);
-  static const Color _cardColor = Color(0xFF1C202B);
-  static const Color _sageColor = Color(0xFF9D7BFF);
-  static const Color _goldColor = Color(0xFFFFB703);
-
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   late final AnimationController _pulseController;
@@ -56,7 +54,8 @@ class _SageChatSheetState extends State<SageChatSheet>
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1600),
-    )..repeat(reverse: true);
+    );
+    if (!kTestEnvironment) _pulseController.repeat(reverse: true);
   }
 
   @override
@@ -73,7 +72,7 @@ class _SageChatSheetState extends State<SageChatSheet>
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent,
         duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
+        curve: AppCurves.easeOut,
       );
     });
   }
@@ -122,10 +121,9 @@ class _SageChatSheetState extends State<SageChatSheet>
       child: Container(
         height: sheetHeight,
         decoration: const BoxDecoration(
-          color: _bgColor,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border(
-            top: BorderSide(color: Color(0x559D7BFF), width: 1.5),
+          color: AppColors.questBoard,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.xl),
           ),
         ),
         child: Column(
@@ -135,12 +133,12 @@ class _SageChatSheetState extends State<SageChatSheet>
               width: 42,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.white24,
-                borderRadius: BorderRadius.circular(99),
+                color: AppColors.outlineVariant,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
             ),
             _buildHeader(),
-            const Divider(height: 1, color: Colors.white10),
+            const Divider(height: 1),
             Expanded(
               child: widget.chatHistory.isEmpty
                   ? _buildEmptyState()
@@ -178,55 +176,43 @@ class _SageChatSheetState extends State<SageChatSheet>
           AnimatedBuilder(
             animation: _pulseController,
             builder: (context, child) {
+              final glow = reduceMotion(context) ? 0.0 : _pulseController.value;
               return Container(
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    colors: [_sageColor, Color(0xFF5E60CE)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: AppColors.skyBlue, width: 2),
                   boxShadow: [
                     BoxShadow(
-                      color: _sageColor.withValues(
-                        alpha: 0.25 + (0.25 * _pulseController.value),
+                      color: AppColors.primary.withValues(
+                        alpha: 0.12 + (0.14 * glow),
                       ),
-                      blurRadius: 12 + (6 * _pulseController.value),
-                      spreadRadius: 1,
+                      blurRadius: 12 + (6 * glow),
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: child,
               );
             },
-            child: const Icon(
-              Icons.auto_awesome,
-              color: Colors.white,
-              size: 22,
+            child: Image.asset(
+              'assets/images/mascot_owl.png',
+              fit: BoxFit.cover,
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Sage Penasihat',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-                SizedBox(height: 2),
+                Text('Sage Penasihat', style: AppTextStyles.titleMd),
+                const SizedBox(height: 2),
                 Text(
                   'Ahli Strategi Quest • Siap Memandu',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: _sageColor,
+                  style: AppTextStyles.labelXs.copyWith(
+                    color: AppColors.secondary,
                   ),
                 ),
               ],
@@ -237,18 +223,18 @@ class _SageChatSheetState extends State<SageChatSheet>
               tooltip: 'Reset obrolan',
               onPressed: _clearChat,
               icon: const Icon(
-                Icons.refresh_rounded,
-                size: 20,
-                color: Colors.white54,
+                AppIcons.refresh,
+                size: 18,
+                color: AppColors.mutedGray,
               ),
             ),
           IconButton(
             tooltip: 'Tutup',
             onPressed: () => Navigator.pop(context),
             icon: const Icon(
-              Icons.close_rounded,
-              size: 22,
-              color: Colors.white60,
+              AppIcons.close,
+              size: 20,
+              color: AppColors.onSurfaceVariant,
             ),
           ),
         ],
@@ -263,38 +249,31 @@ class _SageChatSheetState extends State<SageChatSheet>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: _cardColor,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: _sageColor.withValues(alpha: 0.4),
-                  width: 1.5,
+            Floaty(
+              enabled: motionEnabled(context),
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: AppColors.skyBlue, width: 2),
+                  boxShadow: AppColors.elevatedShadow,
                 ),
-              ),
-              child: const Icon(
-                Icons.menu_book_rounded,
-                color: _sageColor,
-                size: 34,
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset(
+                  'assets/images/mascot_owl.png',
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Menara Konsultasi Sage',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
+            Text('Menara Konsultasi Sage', style: AppTextStyles.titleMd),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Tanyakan urutan quest terbaik berdasarkan tenggat waktu dan sisa HP Boss. Sage membaca kondisi arena secara langsung.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.white60,
+              style: AppTextStyles.bodyMd.copyWith(
+                color: AppColors.onSurfaceVariant,
                 height: 1.45,
               ),
             ),
@@ -315,18 +294,14 @@ class _SageChatSheetState extends State<SageChatSheet>
         itemBuilder: (context, index) {
           final prompt = _quickPrompts[index];
           return ActionChip(
-            backgroundColor: _cardColor,
-            side: BorderSide(color: _sageColor.withValues(alpha: 0.35)),
+            backgroundColor: AppColors.surface,
+            side: const BorderSide(color: AppColors.outlineVariant),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(99),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             label: Text(
               prompt,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
+              style: AppTextStyles.labelXs.copyWith(color: AppColors.onSurface),
             ),
             onPressed: () => _sendMessage(prompt),
           );
@@ -347,27 +322,27 @@ class _SageChatSheetState extends State<SageChatSheet>
                 controller: _inputController,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _sendMessage(),
-                style: const TextStyle(fontSize: 14, color: Colors.white),
+                style: AppTextStyles.bodyMd,
                 decoration: InputDecoration(
                   hintText: 'Tanya taktik ke Sage...',
-                  hintStyle: const TextStyle(
-                    fontSize: 13,
-                    color: Colors.white38,
-                  ),
                   filled: true,
-                  fillColor: _cardColor,
+                  fillColor: AppColors.surface,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                     borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                     borderSide: const BorderSide(
-                      color: _sageColor,
+                      color: AppColors.primary,
                       width: 1.4,
                     ),
                   ),
@@ -375,28 +350,29 @@ class _SageChatSheetState extends State<SageChatSheet>
               ),
             ),
             const SizedBox(width: 10),
-            FilledButton(
-              onPressed: _isSending ? null : () => _sendMessage(),
-              style: FilledButton.styleFrom(
-                backgroundColor: _goldColor,
-                foregroundColor: Colors.black,
-                disabledBackgroundColor: Colors.white12,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+            Pressable(
+              onTap: _isSending ? null : () => _sendMessage(),
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
                 ),
-                padding: const EdgeInsets.all(14),
-                minimumSize: const Size(48, 48),
-              ),
-              child: _isSending
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white54,
+                child: _isSending
+                    ? const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(
+                        AppIcons.send,
+                        size: 18,
+                        color: AppColors.onPrimary,
                       ),
-                    )
-                  : const Icon(Icons.send_rounded, size: 20),
+              ),
             ),
           ],
         ),
@@ -415,13 +391,13 @@ class _AnimatedChatBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOutCubic,
+      curve: AppCurves.easeOut,
       tween: Tween(begin: 0.0, end: 1.0),
       builder: (context, value, child) {
         return Opacity(
           opacity: value,
           child: Transform.translate(
-            offset: Offset(0, 12 * (1 - value)),
+            offset: Offset(0, 10 * (1 - value)),
             child: child,
           ),
         );
@@ -435,26 +411,19 @@ class _AnimatedChatBubble extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: isUser
-                ? const Color(0xFFFFB703).withValues(alpha: 0.18)
-                : const Color(0xFF1C202B),
+            color: isUser ? AppColors.primaryContainer : AppColors.surface,
             borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(16),
-              topRight: const Radius.circular(16),
-              bottomLeft: Radius.circular(isUser ? 16 : 4),
-              bottomRight: Radius.circular(isUser ? 4 : 16),
+              topLeft: const Radius.circular(AppRadius.md),
+              topRight: const Radius.circular(AppRadius.md),
+              bottomLeft: Radius.circular(isUser ? AppRadius.md : 4),
+              bottomRight: Radius.circular(isUser ? 4 : AppRadius.md),
             ),
-            border: Border.all(
-              color: isUser
-                  ? const Color(0xFFFFB703).withValues(alpha: 0.5)
-                  : const Color(0xFF9D7BFF).withValues(alpha: 0.35),
-            ),
+            boxShadow: AppColors.cardShadow,
           ),
           child: Text(
             text,
-            style: const TextStyle(
-              fontSize: 13.5,
-              color: Colors.white,
+            style: AppTextStyles.bodyMd.copyWith(
+              color: isUser ? AppColors.onPrimaryContainer : AppColors.onSurface,
               height: 1.45,
             ),
           ),
@@ -498,11 +467,9 @@ class _SageTypingBubbleState extends State<_SageTypingBubble>
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFF1C202B),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: const Color(0xFF9D7BFF).withValues(alpha: 0.35),
-          ),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          boxShadow: AppColors.cardShadow,
         ),
         child: AnimatedBuilder(
           animation: _controller,
@@ -511,15 +478,17 @@ class _SageTypingBubbleState extends State<_SageTypingBubble>
               mainAxisSize: MainAxisSize.min,
               children: List.generate(3, (index) {
                 final phase = (_controller.value - (index * 0.2)) % 1.0;
-                final opacity = phase < 0.5 ? 0.35 + (phase * 1.3) : 1.0 - ((phase - 0.5) * 1.3);
+                final opacity = phase < 0.5
+                    ? 0.35 + (phase * 1.3)
+                    : 1.0 - ((phase - 0.5) * 1.3);
                 return Container(
                   width: 7,
                   height: 7,
                   margin: EdgeInsets.only(right: index < 2 ? 5 : 0),
                   decoration: BoxDecoration(
-                    color: const Color(
-                      0xFF9D7BFF,
-                    ).withValues(alpha: opacity.clamp(0.25, 1.0)),
+                    color: AppColors.primary.withValues(
+                      alpha: opacity.clamp(0.25, 1.0),
+                    ),
                     shape: BoxShape.circle,
                   ),
                 );

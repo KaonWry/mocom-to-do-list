@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/app_blocker_service.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_theme.dart';
 
 Future<BlockerAppInfo?> showPickRansomAppDialog(
   BuildContext context, {
@@ -69,8 +71,10 @@ class _PickRansomAppDialogState extends State<_PickRansomAppDialog> {
           }).toList();
 
     return Dialog(
-      backgroundColor: const Color(0xFF1C202B),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460, maxHeight: 540),
@@ -82,19 +86,28 @@ class _PickRansomAppDialogState extends State<_PickRansomAppDialog> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Row(
                       children: [
-                        Icon(Icons.apps, color: Color(0xFFFFB703), size: 22),
-                        SizedBox(width: 8),
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.skyTint,
+                            borderRadius: BorderRadius.circular(AppRadius.base),
+                          ),
+                          child: const Icon(
+                            AppIcons.apps,
+                            color: AppColors.primary,
+                            size: 19,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'Tambah Aplikasi Sandera',
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: AppTextStyles.headlineMd,
                           ),
                         ),
                       ],
@@ -102,10 +115,10 @@ class _PickRansomAppDialogState extends State<_PickRansomAppDialog> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: const Icon(AppIcons.close, size: 18),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
-                    color: Colors.white54,
+                    color: AppColors.mutedGray,
                   ),
                 ],
               ),
@@ -113,18 +126,13 @@ class _PickRansomAppDialogState extends State<_PickRansomAppDialog> {
               TextField(
                 controller: _searchController,
                 onChanged: (value) => setState(() => _query = value),
-                decoration: InputDecoration(
+                style: AppTextStyles.bodyMd,
+                decoration: const InputDecoration(
                   hintText: 'Cari nama atau package aplikasi...',
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  filled: true,
-                  fillColor: const Color(0xFF11131A),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
+                  prefixIcon: Icon(
+                    AppIcons.search,
+                    size: 18,
+                    color: AppColors.mutedGray,
                   ),
                 ),
               ),
@@ -135,7 +143,7 @@ class _PickRansomAppDialogState extends State<_PickRansomAppDialog> {
                         child: Padding(
                           padding: EdgeInsets.all(24),
                           child: CircularProgressIndicator(
-                            color: Color(0xFFFFB703),
+                            color: AppColors.primary,
                           ),
                         ),
                       )
@@ -148,16 +156,15 @@ class _PickRansomAppDialogState extends State<_PickRansomAppDialog> {
                                 ? 'Tidak ada aplikasi lain yang tersedia.'
                                 : 'Aplikasi "$_query" tidak ditemukan.',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white54),
+                            style: AppTextStyles.bodyMd.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       )
                     : ListView.separated(
                         itemCount: filteredApps.length,
-                        separatorBuilder: (_, _) => Divider(
-                          height: 1,
-                          color: Colors.white.withValues(alpha: 0.08),
-                        ),
+                        separatorBuilder: (_, _) => const Divider(height: 1),
                         itemBuilder: (context, index) {
                           final app = filteredApps[index];
                           return ListTile(
@@ -175,32 +182,36 @@ class _PickRansomAppDialogState extends State<_PickRansomAppDialog> {
                                       fit: BoxFit.cover,
                                     ),
                                   )
-                                : const Icon(
-                                    Icons.android,
-                                    color: Colors.white54,
-                                    size: 32,
+                                : Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.skyTint,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(
+                                      AppIcons.apps,
+                                      color: AppColors.primary,
+                                      size: 20,
+                                    ),
                                   ),
                             title: Text(
                               app.appName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
+                              style: AppTextStyles.labelLg,
                             ),
                             subtitle: Text(
                               app.packageName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Colors.white54,
+                              style: AppTextStyles.labelXs.copyWith(
+                                color: AppColors.onSurfaceVariant,
                               ),
                             ),
                             trailing: const Icon(
-                              Icons.add_circle_outline,
-                              color: Color(0xFFFFB703),
+                              AppIcons.addCircle,
+                              color: AppColors.primary,
                             ),
                             onTap: () => Navigator.pop(context, app),
                           );

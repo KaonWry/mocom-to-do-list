@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/ai_service.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_theme.dart';
 
 Future<void> showSphinxChallengeDialog(
   BuildContext context, {
@@ -76,10 +78,13 @@ class _SphinxChallengeDialogState extends State<SphinxChallengeDialog> {
     final bool isCorrect = hasAnswered && _selectedIndex == correctIndex;
 
     return Dialog(
-      backgroundColor: const Color(0xFF1C202B),
+      backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Color(0x88FFB703), width: 1.5),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(
+          color: AppColors.mysticPurple.withValues(alpha: 0.4),
+          width: 1.5,
+        ),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
@@ -95,19 +100,15 @@ class _SphinxChallengeDialogState extends State<SphinxChallengeDialog> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFB703).withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(
-                    color: const Color(0xFFFFB703).withValues(alpha: 0.5),
-                  ),
+                  color: AppColors.mysticPurple.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
-                child: const Text(
+                child: Text(
                   'UJIAN SPHINX PENJAGA GERBANG',
-                  style: TextStyle(
+                  style: AppTextStyles.labelXs.copyWith(
                     fontSize: 10,
-                    fontWeight: FontWeight.bold,
                     letterSpacing: 0.8,
-                    color: Color(0xFFFFB703),
+                    color: AppColors.mysticPurple,
                   ),
                 ),
               ),
@@ -115,46 +116,39 @@ class _SphinxChallengeDialogState extends State<SphinxChallengeDialog> {
               Text(
                 '${widget.blockedAppLabel} Terkunci!',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+                style: AppTextStyles.headlineMd,
               ),
               const SizedBox(height: 14),
               if (_isLoading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
-                  child: CircularProgressIndicator(color: Color(0xFFFFB703)),
+                  child: CircularProgressIndicator(color: AppColors.primary),
                 )
               else ...[
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF11131A),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white12),
+                    color: AppColors.questBoard,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(color: AppColors.dividerCream),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         '"${data?['riddle_intro'] ?? ''}"',
-                        style: const TextStyle(
-                          fontSize: 12,
+                        style: AppTextStyles.labelSm.copyWith(
                           fontStyle: FontStyle.italic,
-                          color: Color(0xFF9D7BFF),
+                          color: AppColors.mysticPurple,
                           height: 1.4,
                         ),
                       ),
                       const SizedBox(height: 10),
                       Text(
                         data?['question']?.toString() ?? '',
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                        style: AppTextStyles.bodyMd.copyWith(
+                          fontWeight: FontWeight.w700,
                           height: 1.4,
                         ),
                       ),
@@ -164,19 +158,19 @@ class _SphinxChallengeDialogState extends State<SphinxChallengeDialog> {
                 const SizedBox(height: 12),
                 ...List.generate(options.length, (idx) {
                   final label = String.fromCharCode(65 + idx);
-                  Color borderColor = Colors.white12;
-                  Color bgColor = const Color(0xFF11131A);
-                  Color textColor = Colors.white;
+                  Color borderColor = Colors.transparent;
+                  Color bgColor = AppColors.surfaceContainer;
+                  Color textColor = AppColors.onSurface;
 
                   if (hasAnswered) {
                     if (idx == correctIndex) {
-                      borderColor = const Color(0xFF22C55E);
-                      bgColor = const Color(0xFF22C55E).withValues(alpha: 0.18);
-                      textColor = const Color(0xFF86EFAC);
+                      borderColor = AppColors.secondary;
+                      bgColor = AppColors.sageMint;
+                      textColor = AppColors.onSecondaryContainer;
                     } else if (idx == _selectedIndex) {
-                      borderColor = const Color(0xFFE63946);
-                      bgColor = const Color(0xFFE63946).withValues(alpha: 0.18);
-                      textColor = const Color(0xFFFCA5A5);
+                      borderColor = AppColors.error;
+                      bgColor = AppColors.errorContainer;
+                      textColor = AppColors.onErrorContainer;
                     }
                   }
 
@@ -191,9 +185,10 @@ class _SphinxChallengeDialogState extends State<SphinxChallengeDialog> {
                               });
                               AiService.prefetchSphinxQuestion();
                             },
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.base),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
+                        curve: AppCurves.easeOut,
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -201,16 +196,12 @@ class _SphinxChallengeDialogState extends State<SphinxChallengeDialog> {
                         ),
                         decoration: BoxDecoration(
                           color: bgColor,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.base),
                           border: Border.all(color: borderColor, width: 1.4),
                         ),
                         child: Text(
                           '$label. ${options[idx]}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: textColor,
-                          ),
+                          style: AppTextStyles.bodyMd.copyWith(color: textColor),
                         ),
                       ),
                     ),
@@ -222,16 +213,14 @@ class _SphinxChallengeDialogState extends State<SphinxChallengeDialog> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: (isCorrect
-                              ? const Color(0xFF22C55E)
-                              : const Color(0xFFE63946))
-                          .withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
+                      color: isCorrect
+                          ? AppColors.sageMint
+                          : AppColors.errorContainer,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(
-                        color: (isCorrect
-                                ? const Color(0xFF22C55E)
-                                : const Color(0xFFE63946))
-                            .withValues(alpha: 0.5),
+                        color: isCorrect
+                            ? AppColors.secondary
+                            : AppColors.error,
                       ),
                     ),
                     child: Column(
@@ -241,20 +230,17 @@ class _SphinxChallengeDialogState extends State<SphinxChallengeDialog> {
                           isCorrect
                               ? 'Jawaban Benar! Gerbang terbuka sementara (2 menit).'
                               : 'Jawaban Salah! Gerbang tetap terkunci.',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
+                          style: AppTextStyles.labelSm.copyWith(
                             color: isCorrect
-                                ? const Color(0xFF4ADE80)
-                                : const Color(0xFFF87171),
+                                ? AppColors.onSecondaryContainer
+                                : AppColors.onErrorContainer,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           data?['explanation']?.toString() ?? '',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.white70,
+                          style: AppTextStyles.labelXs.copyWith(
+                            color: AppColors.onSurfaceVariant,
                             height: 1.4,
                           ),
                         ),
@@ -267,7 +253,7 @@ class _SphinxChallengeDialogState extends State<SphinxChallengeDialog> {
                   children: [
                     TextButton.icon(
                       onPressed: _refreshNextQuestion,
-                      icon: const Icon(Icons.refresh_rounded, size: 16),
+                      icon: const Icon(AppIcons.refresh, size: 15),
                       label: const Text('Soal Baru'),
                     ),
                     const Spacer(),
@@ -280,13 +266,11 @@ class _SphinxChallengeDialogState extends State<SphinxChallengeDialog> {
                       },
                       style: FilledButton.styleFrom(
                         backgroundColor: isCorrect
-                            ? const Color(0xFF22C55E)
-                            : const Color(0xFFFFB703),
-                        foregroundColor: Colors.black,
+                            ? AppColors.secondary
+                            : AppColors.primary,
                       ),
                       child: Text(
                         isCorrect ? 'Masuk Sementara' : 'Tutup',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],

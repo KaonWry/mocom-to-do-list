@@ -14,10 +14,13 @@ import 'models/quest.dart';
 import 'screens/app_blocker_screen.dart';
 import 'screens/arena_tab.dart';
 import 'screens/history_tab.dart';
+import 'screens/sage_tab.dart';
 import 'screens/shop_tab.dart';
 import 'services/ai_service.dart';
 import 'services/app_blocker_service.dart';
 import 'services/storage_service.dart';
+import 'theme/animations.dart';
+import 'theme/app_theme.dart';
 import 'utils/formatters.dart';
 
 export 'models/boss_profile.dart';
@@ -36,28 +39,9 @@ class QuestRouletteApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Quest Roulette RPG',
+      title: 'ChronoQuest — Gamified To-Do RPG',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF11131A),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFFFFB703),
-          secondary: Color(0xFFE63946),
-          surface: Color(0xFF1C202B),
-        ),
-        cardTheme: CardThemeData(
-          color: const Color(0xFF1C202B),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          surfaceTintColor: Colors.transparent,
-        ),
-      ),
+      theme: buildAppTheme(),
       home: const MainGameShell(),
     );
   }
@@ -82,7 +66,6 @@ class _MainGameShellState extends State<MainGameShell>
   List<Quest> _quests = [];
   bool _isAppsLocked = false;
   int _blockedAppsCount = 0;
-  bool _hasBlockerPermissions = false;
 
   final List<BossProfile> _bossRoster = defaultBossRoster;
 
@@ -93,13 +76,16 @@ class _MainGameShellState extends State<MainGameShell>
   int _playerLevel = 1;
   int _playerXp = 0;
   int _gold = 50;
+  int _gems = 0;
   int _totalDamageDealt = 0;
 
   // Equipment & Support Buff State
   int _weaponLevel = 0;
+  int _armorLevel = 0;
   int _bonusWeaponDamage = 0;
   bool _isRageActive = false;
   bool _isWisdomActive = false;
+  bool _weaknessRule = true;
 
   // Roulette & Timer State
   static const int _maxCritRollsPerBoss = 2;
@@ -111,6 +97,15 @@ class _MainGameShellState extends State<MainGameShell>
   Timer? _deadlineTicker;
   final Random _random = Random();
   final List<Map<String, String>> _sageChatHistory = [];
+
+  // Sage & combat feedback state
+  String _sageReply = '';
+  int _sageReplyVersion = 0;
+  bool _isSageSending = false;
+  int _damageEventId = 0;
+  int _lastDamage = 0;
+  bool _lastDamageCritical = false;
+  bool _lastDamageWeakness = false;
 
   @override
   void initState() {
@@ -143,7 +138,7 @@ class _MainGameShellState extends State<MainGameShell>
     final loadedQuests = await _storageService.loadQuests();
     final loadedState = await _storageService.loadGameState();
     final blockerState = await _appBlockerService.getBlockerState();
-    final permissions = await _appBlockerService.getPermissionsStatus();
+    await _appBlockerService.getPermissionsStatus();
 
     int totalDmg = loadedState.totalDamageDealt;
     if (totalDmg == 0) {
@@ -161,10 +156,12 @@ class _MainGameShellState extends State<MainGameShell>
       _playerLevel = loadedState.playerLevel;
       _playerXp = loadedState.playerXp;
       _gold = loadedState.gold;
+      _gems = loadedState.gems;
       _bossLevel = loadedState.bossLevel;
       _bossCurrentHp = loadedState.bossCurrentHp;
       _bossMaxHp = loadedState.bossMaxHp;
       _weaponLevel = loadedState.weaponLevel;
+      _armorLevel = loadedState.armorLevel;
       _bonusWeaponDamage = loadedState.bonusWeaponDamage;
       _isRageActive = loadedState.isRageActive;
       _isWisdomActive = loadedState.isWisdomActive;
@@ -178,7 +175,6 @@ class _MainGameShellState extends State<MainGameShell>
       _totalDamageDealt = totalDmg;
       _isAppsLocked = blockerState.isAppsLocked;
       _blockedAppsCount = blockerState.blockedPackages.length;
-      _hasBlockerPermissions = permissions.isReady;
       _isLoading = false;
     });
     _appBlockerService.syncEarliestDeadline(_quests);
@@ -187,20 +183,12 @@ class _MainGameShellState extends State<MainGameShell>
 
   Future<void> _refreshBlockerState() async {
     final blockerState = await _appBlockerService.getBlockerState();
-    final permissions = await _appBlockerService.getPermissionsStatus();
+    await _appBlockerService.getPermissionsStatus();
     if (!mounted) return;
     setState(() {
       _isAppsLocked = blockerState.isAppsLocked;
       _blockedAppsCount = blockerState.blockedPackages.length;
-      _hasBlockerPermissions = permissions.isReady;
     });
-  }
-
-  void _openAppBlockerTab() {
-    setState(() {
-      _selectedTabIndex = 3;
-    });
-    _refreshBlockerState();
   }
 
   void _saveQuests() {
@@ -217,10 +205,12 @@ class _MainGameShellState extends State<MainGameShell>
         playerLevel: _playerLevel,
         playerXp: _playerXp,
         gold: _gold,
+        gems: _gems,
         bossLevel: _bossLevel,
         bossCurrentHp: _bossCurrentHp,
         bossMaxHp: _bossMaxHp,
         weaponLevel: _weaponLevel,
+        armorLevel: _armorLevel,
         bonusWeaponDamage: _bonusWeaponDamage,
         isRageActive: _isRageActive,
         isWisdomActive: _isWisdomActive,
@@ -237,16 +227,62 @@ class _MainGameShellState extends State<MainGameShell>
   int get _xpToNextLevel => _playerLevel * 100;
   int get _currentBossGoldReward => 50 + (_bossLevel * 25);
   int get _weaponUpgradeCost => 50 + (_weaponLevel * 35);
+  int get _armorUpgradeCost => 120 + (_armorLevel * 50);
+  int get _armorBonusLp => _armorLevel * 15;
+  int get _playerMaxLp => 100 + _armorBonusLp;
+  int get _heroAtk => 30 + _bonusWeaponDamage + (_playerLevel * 2);
+
+  bool _isWeaknessQuest(Quest quest) =>
+      _weaknessRule && quest.difficulty == _currentBoss.weakness;
+
+  int get _hits {
+    final now = DateTime.now();
+    return _quests
+        .where(
+          (q) =>
+              q.isDone &&
+              q.finishedAt != null &&
+              q.finishedAt!.year == now.year &&
+              q.finishedAt!.month == now.month &&
+              q.finishedAt!.day == now.day,
+        )
+        .length;
+  }
+
+  String get _activeSageReply => _sageReply.isNotEmpty
+      ? _sageReply
+      : _defaultSageReply();
+
+  String _defaultSageReply() {
+    final active = _quests.where((q) => q.isActive).toList();
+    if (active.isEmpty) {
+      return '“Post a new quest on the board, then I will chart your battle plan!”';
+    }
+    final first = active.first;
+    return '“Start with ‘${first.title}’ to deal ${_calculateDamage(first)} DMG to ${_currentBoss.name}!”';
+  }
+
+  void _setSageReply(String text) {
+    if (!mounted) return;
+    setState(() {
+      _sageReply = text;
+      _sageReplyVersion++;
+    });
+  }
 
   void _showFeedback(String message) {
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
+      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
     );
+  }
+
+  void _goToTab(int index) {
+    if (_selectedTabIndex == index) return;
+    setState(() {
+      _selectedTabIndex = index;
+    });
+    if (index == 1) _refreshBlockerState();
   }
 
   void _checkDeadlines() {
@@ -303,7 +339,12 @@ class _MainGameShellState extends State<MainGameShell>
     final int baseDamage = quest.difficulty.damage + _bonusWeaponDamage;
     final double critMultiplier = isCritical ? 1.5 : 1.0;
     final double rageMultiplier = _isRageActive ? 2.0 : 1.0;
-    return (baseDamage * critMultiplier * rageMultiplier).round();
+    final double weaknessMultiplier = _isWeaknessQuest(quest) ? 2.0 : 1.0;
+    return (baseDamage *
+            critMultiplier *
+            rageMultiplier *
+            weaknessMultiplier)
+        .round();
   }
 
   int _calculateXp(Quest quest) {
@@ -406,6 +447,7 @@ class _MainGameShellState extends State<MainGameShell>
       weaponLevel: _weaponLevel,
       isRageActive: _isRageActive,
       isWisdomActive: _isWisdomActive,
+      isWeakness: _isWeaknessQuest(quest),
     );
 
     if (isConfirmed == true && mounted) {
@@ -415,6 +457,7 @@ class _MainGameShellState extends State<MainGameShell>
 
   void _executeQuestCompletion(Quest quest) {
     final bool isCritical = quest.id == _lockedQuestId;
+    final bool isWeakness = _isWeaknessQuest(quest);
     final int finalDamage = _calculateDamage(quest);
     final int gainedXp = _calculateXp(quest);
 
@@ -441,6 +484,12 @@ class _MainGameShellState extends State<MainGameShell>
 
       _bossCurrentHp = max(0, _bossCurrentHp - finalDamage);
       _totalDamageDealt += finalDamage;
+      _gems += 15;
+
+      _lastDamage = finalDamage;
+      _lastDamageCritical = isCritical;
+      _lastDamageWeakness = isWeakness;
+      _damageEventId++;
     });
     _saveQuests();
     _saveGameState();
@@ -471,6 +520,7 @@ class _MainGameShellState extends State<MainGameShell>
 
     setState(() {
       _gold += earnedGold;
+      _gems += 50;
       _bossLevel++;
       _bossMaxHp = 100 + (_bossLevel - 1) * 40;
       _bossCurrentHp = _bossMaxHp;
@@ -505,7 +555,24 @@ class _MainGameShellState extends State<MainGameShell>
     });
     _saveGameState();
     _showFeedback(
-      'Senjata ditingkatkan ke Lv.$_weaponLevel (+$_bonusWeaponDamage Base DMG)!',
+      'Senjata ditingkatkan ke Lv.${_weaponLevel + 1} (+$_bonusWeaponDamage Base DMG)!',
+    );
+  }
+
+  void _buyArmorUpgrade() {
+    final cost = _armorUpgradeCost;
+    if (_gold < cost) {
+      _showFeedback('Gold tidak cukup! Kalahkan Boss untuk mendapat Gold.');
+      return;
+    }
+
+    setState(() {
+      _gold -= cost;
+      _armorLevel++;
+    });
+    _saveGameState();
+    _showFeedback(
+      'Armor ditingkatkan ke Lv.${_armorLevel + 1} (+$_armorBonusLp Max LP)!',
     );
   }
 
@@ -596,9 +663,10 @@ class _MainGameShellState extends State<MainGameShell>
 
     return '''
 Waktu sekarang: ${formatDateTime(now)}
-Hero Level: $_playerLevel (XP: $_playerXp/$_xpToNextLevel), Gold: $_gold G
-Senjata: Lv.$_weaponLevel (+$_bonusWeaponDamage DMG), Rage 2x: ${_isRageActive ? 'Aktif' : 'Tidak'}, Wisdom 2x: ${_isWisdomActive ? 'Aktif' : 'Tidak'}
-Boss Saat Ini: ${_currentBoss.name} Lv.$_bossLevel (Sisa Life Points Boss: $_bossCurrentHp/$_bossMaxHp)
+Hero Level: $_playerLevel (XP: $_playerXp/$_xpToNextLevel), Gold: $_gold G, Gems: $_gems
+Senjata: Lv.$_weaponLevel (+$_bonusWeaponDamage DMG), Armor: Lv.$_armorLevel (+$_armorBonusLp LP), Weakness 2x: ${_weaknessRule ? 'Aktif' : 'Tidak'}
+Rage 2x: ${_isRageActive ? 'Aktif' : 'Tidak'}, Wisdom 2x: ${_isWisdomActive ? 'Aktif' : 'Tidak'}
+Boss Saat Ini: ${_currentBoss.name} Lv.$_bossLevel (Sisa Life Points Boss: $_bossCurrentHp/$_bossMaxHp, Weakness: ${_currentBoss.weakness.label})
 Status App Blocker: ${_isAppsLocked ? 'TERKUNCI ($_blockedAppsCount aplikasi sandera)' : 'Aman'}
 Daftar Quest Aktif (${activeQuests.length}):
 $questSummary
@@ -611,271 +679,311 @@ $questSummary
       chatHistory: _sageChatHistory,
       gameStateContextBuilder: _buildSageGameStateContext,
     );
+    if (!mounted) return;
+    final lastModel = _sageChatHistory.cast<Map<String, String>?>().lastWhere(
+      (m) => m?['role'] == 'model',
+      orElse: () => null,
+    );
+    if (lastModel != null && lastModel['text'] != null) {
+      _setSageReply(lastModel['text']!);
+    }
+  }
+
+  Future<void> _sendSageMessage(String text) async {
+    if (_isSageSending) return;
+    setState(() {
+      _sageChatHistory.add({'role': 'user', 'text': text});
+      _isSageSending = true;
+    });
+    final reply = await AiService.askSage(
+      List<Map<String, String>>.from(_sageChatHistory),
+      _buildSageGameStateContext(),
+    );
+    if (!mounted) return;
+    setState(() {
+      _sageChatHistory.add({'role': 'model', 'text': reply});
+      _sageReply = reply;
+      _sageReplyVersion++;
+      _isSageSending = false;
+    });
+  }
+
+  void _toggleWeaknessRule() {
+    final next = !_weaknessRule;
+    setState(() {
+      _weaknessRule = next;
+      _sageReply = next
+          ? '“Weakness rule armed! ${_currentBoss.weakness.label} quests now deal 2x DMG to ${_currentBoss.name}.”'
+          : '“Weakness rule paused. Quest damage is back to normal.”';
+      _sageReplyVersion++;
+    });
+  }
+
+  void _askFaq() {
+    _setSageReply(
+      '“Tip: ${_currentBoss.weakness.label} quests deal 2x DMG to ${_currentBoss.name} on Stage $_bossLevel! Finish them before the timer hits 00:00:00.”',
+    );
+  }
+
+  void _sortQuests(String mode) {
+    final active = _quests.where((q) => q.isActive).toList();
+    final inactive = _quests.where((q) => !q.isActive).toList();
+    final weakness = _currentBoss.weakness;
+
+    int weaknessRank(Quest q) => q.difficulty == weakness ? 0 : 1;
+
+    switch (mode) {
+      case 'quick':
+        active.sort((a, b) {
+          final byDifficulty = a.difficulty.index.compareTo(b.difficulty.index);
+          return byDifficulty != 0
+              ? byDifficulty
+              : a.deadline.compareTo(b.deadline);
+        });
+        break;
+      case 'urgent':
+        active.sort((a, b) => a.deadline.compareTo(b.deadline));
+        break;
+      default:
+        active.sort((a, b) {
+          final byWeakness = weaknessRank(a).compareTo(weaknessRank(b));
+          return byWeakness != 0
+              ? byWeakness
+              : a.deadline.compareTo(b.deadline);
+        });
+        break;
+    }
+
+    final easyCount = active
+        .where((q) => q.difficulty == QuestDifficulty.easy)
+        .length;
+
+    setState(() {
+      _quests = [...active, ...inactive];
+      switch (mode) {
+        case 'quick':
+          _sageReply =
+              '“Easy tasks queued first! Clear $easyCount quick ${easyCount == 1 ? 'win' : 'wins'} for a fast combo.”';
+          break;
+        case 'urgent':
+          _sageReply =
+              '“Urgent quests moved to the top — strike before the timer runs out!”';
+          break;
+        default:
+          _sageReply =
+              '“Smart order applied: ${weakness.label} quests first, then the nearest deadline.”';
+          break;
+      }
+      _sageReplyVersion++;
+    });
+    _saveQuests();
+
+    if (mode == 'smart') {
+      _showFeedback('Smart Quest Order applied!');
+    }
+  }
+
+  Future<void> _openHistory() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => StatefulBuilder(
+          builder: (context, setLocalState) {
+            final historyQuests = _quests.where((q) => !q.isActive).toList()
+              ..sort(
+                (a, b) => (b.finishedAt ?? DateTime.now()).compareTo(
+                  a.finishedAt ?? DateTime.now(),
+                ),
+              );
+            return HistoryTab(
+              historyQuests: historyQuests,
+              totalDamageDealt: _totalDamageDealt,
+              onClearHistory: () {
+                setState(() {
+                  _quests.removeWhere((q) => !q.isActive);
+                });
+                _saveQuests();
+                setLocalState(() {});
+                _showFeedback('Riwayat quest dibersihkan.');
+              },
+            );
+          },
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AppBlockerScreen(
+          blockerService: _appBlockerService,
+          onStateChanged: _refreshBlockerState,
+        ),
+      ),
+    );
+    if (mounted) _refreshBlockerState();
+  }
+
+  void _openShop() {
+    showShopSheet(
+      context,
+      getGold: () => _gold,
+      getWeaponLevel: () => _weaponLevel,
+      getBonusWeaponDamage: () => _bonusWeaponDamage,
+      getWeaponUpgradeCost: () => _weaponUpgradeCost,
+      getRageActive: () => _isRageActive,
+      getWisdomActive: () => _isWisdomActive,
+      onBuyWeaponUpgrade: () async => _buyWeaponUpgrade(),
+      onBuyRagePotion: () async => _buyRagePotion(),
+      onBuyWisdomElixir: () async => _buyWisdomElixir(),
+      onBuyMeteorScroll: () async => _buyMeteorScroll(),
+    );
+  }
+
+  void _openDex() {
+    showBossDexSheet(
+      context,
+      roster: _bossRoster,
+      bossLevel: _bossLevel,
+    );
+  }
+
+  Widget _buildActiveTab() {
+    final activeQuests = _quests.where((q) => q.isActive).toList();
+
+    switch (_selectedTabIndex) {
+      case 1:
+        return HeroHubTab(
+          gold: _gold,
+          gems: _gems,
+          playerLevel: _playerLevel,
+          playerMaxLp: _playerMaxLp,
+          weaponLevel: _weaponLevel,
+          armorLevel: _armorLevel,
+          bonusWeaponDamage: _bonusWeaponDamage,
+          weaponUpgradeCost: _weaponUpgradeCost,
+          armorUpgradeCost: _armorUpgradeCost,
+          activeQuestCount: activeQuests.length,
+          isRageActive: _isRageActive,
+          isWisdomActive: _isWisdomActive,
+          onLevelUpWeapon: _buyWeaponUpgrade,
+          onLevelUpArmor: _buyArmorUpgrade,
+          onOpenBattle: () => _goToTab(0),
+          onOpenSettings: _openSettings,
+          onOpenHistory: _openHistory,
+          onOpenShop: _openShop,
+          onOpenDex: _openDex,
+        );
+      case 2:
+        return SageTab(
+          boss: _currentBoss,
+          bossLevel: _bossLevel,
+          activeQuests: activeQuests,
+          weaknessRule: _weaknessRule,
+          reply: _activeSageReply,
+          replyVersion: _sageReplyVersion,
+          isSending: _isSageSending,
+          hasChatHistory: _sageChatHistory.isNotEmpty,
+          onSend: _sendSageMessage,
+          onToggleWeakness: _toggleWeaknessRule,
+          onSortQuests: _sortQuests,
+          onAskFaq: _askFaq,
+          onOpenChatHistory: _openSageChat,
+          onBack: () => _goToTab(0),
+        );
+      default:
+        return ArenaTab(
+          boss: _currentBoss,
+          bossLevel: _bossLevel,
+          bossCurrentHp: _bossCurrentHp,
+          bossMaxHp: _bossMaxHp,
+          currentBossGoldReward: _currentBossGoldReward,
+          weaponLevel: _weaponLevel,
+          armorLevel: _armorLevel,
+          bonusWeaponDamage: _bonusWeaponDamage,
+          playerLevel: _playerLevel,
+          heroAtk: _heroAtk,
+          playerMaxLp: _playerMaxLp,
+          isRageActive: _isRageActive,
+          isWisdomActive: _isWisdomActive,
+          weaknessRule: _weaknessRule,
+          activeQuests: activeQuests,
+          lockedQuestId: _lockedQuestId,
+          spinningHighlightId: _spinningHighlightId,
+          isSpinning: _isSpinning,
+          critRollsUsed: _critRollsUsed,
+          maxCritRolls: _maxCritRollsPerBoss,
+          hits: _hits,
+          damageEventId: _damageEventId,
+          lastDamage: _lastDamage,
+          lastDamageCritical: _lastDamageCritical,
+          lastDamageWeakness: _lastDamageWeakness,
+          onSpinRoulette: _spinRoulette,
+          onAddQuest: _openAddQuestDialog,
+          onOpenUpgrade: () => _goToTab(1),
+          onOpenSage: () => _goToTab(2),
+          onCompleteQuest: _confirmCompleteQuest,
+          onDeleteQuest: (quest) {
+            if (quest.isFailed || DateTime.now().isAfter(quest.deadline)) {
+              _showFeedback(
+                'Quest yang sudah melewati tenggat tidak bisa dihapus!',
+              );
+              return;
+            }
+            setState(() {
+              if (_lockedQuestId == quest.id) {
+                _lockedQuestId = null;
+              }
+              _quests.removeWhere((q) => q.id == quest.id);
+            });
+            _saveQuests();
+            _saveGameState();
+          },
+          calculateDamage: _calculateDamage,
+          isAppsLocked: _isAppsLocked,
+          blockedAppsCount: _blockedAppsCount,
+          onOpenAppBlocker: _openSettings,
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
-        backgroundColor: Color(0xFF11131A),
+        backgroundColor: AppColors.warmCream,
         body: Center(
-          child: CircularProgressIndicator(color: Color(0xFFFFB703)),
+          child: CircularProgressIndicator(color: AppColors.primary),
         ),
       );
     }
 
-    final activeQuests = _quests.where((q) => q.isActive).toList();
-    final historyQuests = _quests.where((q) => !q.isActive).toList()
-      ..sort(
-        (a, b) => (b.finishedAt ?? DateTime.now()).compareTo(
-          a.finishedAt ?? DateTime.now(),
-        ),
-      );
+    final noMotion = reduceMotion(context);
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        title: const Text(
-          'Quest Rush',
-          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1),
-        ),
-        actions: [
-          Container(
-            height: 36,
-            margin: const EdgeInsets.only(right: 8, top: 10, bottom: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: Colors.amber.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.amber.withValues(alpha: 0.5)),
+      backgroundColor: AppColors.warmCream,
+      body: AnimatedSwitcher(
+        duration: noMotion ? Duration.zero : AppDurations.surfaceEnter,
+        reverseDuration: noMotion ? Duration.zero : AppDurations.surfaceExit,
+        switchInCurve: AppCurves.easeOut,
+        switchOutCurve: AppCurves.surfaceExit,
+        transitionBuilder: (child, animation) {
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.04, 0),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
             ),
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.monetization_on,
-                    size: 15,
-                    color: Colors.amber,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '$_gold G',
-                    style: const TextStyle(
-                      color: Colors.amber,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Container(
-            height: 36,
-            margin: const EdgeInsets.only(right: 16, top: 10, bottom: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: Colors.lightBlueAccent.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: Colors.lightBlueAccent.withValues(alpha: 0.5),
-              ),
-            ),
-            child: Center(
-              child: Text(
-                'Lv.$_playerLevel ($_playerXp/$_xpToNextLevel)',
-                style: const TextStyle(
-                  color: Colors.lightBlueAccent,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: IndexedStack(
-        index: _selectedTabIndex,
-        children: [
-          ArenaTab(
-            boss: _currentBoss,
-            bossLevel: _bossLevel,
-            bossCurrentHp: _bossCurrentHp,
-            bossMaxHp: _bossMaxHp,
-            currentBossGoldReward: _currentBossGoldReward,
-            weaponLevel: _weaponLevel,
-            bonusWeaponDamage: _bonusWeaponDamage,
-            isRageActive: _isRageActive,
-            isWisdomActive: _isWisdomActive,
-            activeQuests: activeQuests,
-            lockedQuestId: _lockedQuestId,
-            spinningHighlightId: _spinningHighlightId,
-            isSpinning: _isSpinning,
-            critRollsUsed: _critRollsUsed,
-            maxCritRolls: _maxCritRollsPerBoss,
-            onSpinRoulette: _spinRoulette,
-            onCompleteQuest: _confirmCompleteQuest,
-            onDeleteQuest: (quest) {
-              if (quest.isFailed || DateTime.now().isAfter(quest.deadline)) {
-                _showFeedback(
-                  'Quest yang sudah melewati tenggat tidak bisa dihapus!',
-                );
-                return;
-              }
-              setState(() {
-                if (_lockedQuestId == quest.id) {
-                  _lockedQuestId = null;
-                }
-                _quests.removeWhere((q) => q.id == quest.id);
-              });
-              _saveQuests();
-              _saveGameState();
-            },
-            calculateDamage: _calculateDamage,
-            isAppsLocked: _isAppsLocked,
-            blockedAppsCount: _blockedAppsCount,
-            onOpenAppBlocker: _openAppBlockerTab,
-          ),
-          ShopTab(
-            gold: _gold,
-            weaponLevel: _weaponLevel,
-            bonusWeaponDamage: _bonusWeaponDamage,
-            weaponUpgradeCost: _weaponUpgradeCost,
-            isRageActive: _isRageActive,
-            isWisdomActive: _isWisdomActive,
-            onBuyWeaponUpgrade: _buyWeaponUpgrade,
-            onBuyRagePotion: _buyRagePotion,
-            onBuyWisdomElixir: _buyWisdomElixir,
-            onBuyMeteorScroll: _buyMeteorScroll,
-          ),
-          HistoryTab(
-            historyQuests: historyQuests,
-            totalDamageDealt: _totalDamageDealt,
-            onClearHistory: () {
-              setState(() {
-                _quests.removeWhere((q) => !q.isActive);
-              });
-              _saveQuests();
-              _showFeedback('Riwayat quest dibersihkan.');
-            },
-          ),
-          AppBlockerScreen(
-            blockerService: _appBlockerService,
-            embedded: true,
-            externalAppsLocked: _isAppsLocked,
-            onStateChanged: _refreshBlockerState,
-          ),
-        ],
-      ),
-      floatingActionButton: _selectedTabIndex == 0
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                FloatingActionButton.extended(
-                  heroTag: 'sage_fab',
-                  onPressed: _openSageChat,
-                  backgroundColor: const Color(0xFF9D7BFF),
-                  foregroundColor: Colors.white,
-                  elevation: 4,
-                  icon: const Icon(Icons.auto_awesome, size: 18),
-                  label: const Text(
-                    'Tanya Sage',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                FloatingActionButton.extended(
-                  heroTag: 'add_quest_fab',
-                  onPressed: _openAddQuestDialog,
-                  backgroundColor: const Color(0xFFFFB703),
-                  foregroundColor: Colors.black,
-                  icon: const Icon(Icons.add),
-                  label: const Text(
-                    'Quest Baru',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            )
-          : null,
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: const Color(0xFF1C202B),
-        indicatorColor: const Color(0xFFFFB703).withValues(alpha: 0.25),
-        selectedIndex: _selectedTabIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            _selectedTabIndex = index;
-          });
-          if (index == 3) {
-            _refreshBlockerState();
-          }
+          );
         },
-        destinations: [
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: activeQuests.isNotEmpty,
-              label: Text('${activeQuests.length}'),
-              child: const Icon(Icons.sports_kabaddi_outlined),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: activeQuests.isNotEmpty,
-              label: Text('${activeQuests.length}'),
-              child: const Icon(Icons.sports_kabaddi, color: Color(0xFFFFB703)),
-            ),
-            label: 'Arena',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront, color: Color(0xFFFFB703)),
-            label: 'Shop',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history, color: Color(0xFFFFB703)),
-            label: 'History',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: _isAppsLocked || _blockedAppsCount > 0,
-              backgroundColor: _isAppsLocked
-                  ? const Color(0xFFE63946)
-                  : (_hasBlockerPermissions
-                        ? const Color(0xFF4CAF50)
-                        : Colors.amber),
-              label: Text(
-                _isAppsLocked ? '!' : '$_blockedAppsCount',
-                style: const TextStyle(color: Colors.white),
-              ),
-              child: Icon(
-                _isAppsLocked ? Icons.lock_outline : Icons.settings_outlined,
-              ),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: _isAppsLocked || _blockedAppsCount > 0,
-              backgroundColor: _isAppsLocked
-                  ? const Color(0xFFE63946)
-                  : (_hasBlockerPermissions
-                        ? const Color(0xFF4CAF50)
-                        : Colors.amber),
-              label: Text(
-                _isAppsLocked ? '!' : '$_blockedAppsCount',
-                style: const TextStyle(color: Colors.white),
-              ),
-              child: Icon(
-                _isAppsLocked ? Icons.lock : Icons.settings,
-                color: _isAppsLocked
-                    ? const Color(0xFFE63946)
-                    : const Color(0xFFFFB703),
-              ),
-            ),
-            label: 'Settings',
-          ),
-        ],
+        child: KeyedSubtree(
+          key: ValueKey<int>(_selectedTabIndex),
+          child: _buildActiveTab(),
+        ),
       ),
     );
   }

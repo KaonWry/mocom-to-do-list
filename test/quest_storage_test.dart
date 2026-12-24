@@ -66,7 +66,7 @@ void main() {
       final quests = await storage.loadQuests();
 
       expect(quests.isNotEmpty, isTrue);
-      expect(quests.length, 3);
+      expect(quests.length, 4);
     });
 
     test('saveQuests and loadQuests persist quest data properly', () async {
@@ -150,7 +150,7 @@ void main() {
 
         final storage = StorageService();
         final quests = await storage.loadQuests();
-        expect(quests.length, 3);
+        expect(quests.length, 4);
 
         final state = await storage.loadGameState();
         expect(state.playerLevel, 1);

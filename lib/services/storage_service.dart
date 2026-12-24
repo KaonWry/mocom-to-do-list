@@ -8,10 +8,12 @@ class GameStateData {
   final int playerLevel;
   final int playerXp;
   final int gold;
+  final int gems;
   final int bossLevel;
   final int bossCurrentHp;
   final int bossMaxHp;
   final int weaponLevel;
+  final int armorLevel;
   final int bonusWeaponDamage;
   final bool isRageActive;
   final bool isWisdomActive;
@@ -23,10 +25,12 @@ class GameStateData {
     this.playerLevel = 1,
     this.playerXp = 0,
     this.gold = 50,
+    this.gems = 0,
     this.bossLevel = 1,
     this.bossCurrentHp = 100,
     this.bossMaxHp = 100,
     this.weaponLevel = 0,
+    this.armorLevel = 0,
     this.bonusWeaponDamage = 0,
     this.isRageActive = false,
     this.isWisdomActive = false,
@@ -40,10 +44,12 @@ class GameStateData {
       'playerLevel': playerLevel,
       'playerXp': playerXp,
       'gold': gold,
+      'gems': gems,
       'bossLevel': bossLevel,
       'bossCurrentHp': bossCurrentHp,
       'bossMaxHp': bossMaxHp,
       'weaponLevel': weaponLevel,
+      'armorLevel': armorLevel,
       'bonusWeaponDamage': bonusWeaponDamage,
       'isRageActive': isRageActive,
       'isWisdomActive': isWisdomActive,
@@ -60,10 +66,12 @@ class GameStateData {
       playerLevel: map['playerLevel'] as int? ?? 1,
       playerXp: map['playerXp'] as int? ?? 0,
       gold: map['gold'] as int? ?? 50,
+      gems: map['gems'] as int? ?? 0,
       bossLevel: bossLevel,
       bossCurrentHp: map['bossCurrentHp'] as int? ?? defaultBossMaxHp,
       bossMaxHp: map['bossMaxHp'] as int? ?? defaultBossMaxHp,
       weaponLevel: map['weaponLevel'] as int? ?? 0,
+      armorLevel: map['armorLevel'] as int? ?? 0,
       bonusWeaponDamage: map['bonusWeaponDamage'] as int? ?? 0,
       isRageActive: map['isRageActive'] as bool? ?? false,
       isWisdomActive: map['isWisdomActive'] as bool? ?? false,
@@ -130,24 +138,38 @@ class StorageService {
 
   static List<Quest> defaultQuests() {
     final now = DateTime.now();
+    DateTime at(int hour, int minute) {
+      var slot = DateTime(now.year, now.month, now.day, hour, minute);
+      if (!slot.isAfter(now.add(const Duration(minutes: 20)))) {
+        slot = slot.add(const Duration(days: 1));
+      }
+      return slot;
+    }
+
     return [
       Quest(
         id: '1',
-        title: 'Rapikan catatan kuliah hari ini',
+        title: 'Morning Hydration & Stretch',
         difficulty: QuestDifficulty.easy,
-        deadline: now.add(const Duration(hours: 2)),
+        deadline: at(10, 30),
       ),
       Quest(
         id: '2',
-        title: 'Kerjakan UI aplikasi To-Do List',
-        difficulty: QuestDifficulty.medium,
-        deadline: now.add(const Duration(hours: 5)),
+        title: 'Finish Sprint Design Review',
+        difficulty: QuestDifficulty.hard,
+        deadline: at(13, 0),
       ),
       Quest(
         id: '3',
-        title: 'Selesaikan laporan praktikum',
+        title: 'Clear 10 Inbox Messages',
+        difficulty: QuestDifficulty.easy,
+        deadline: at(15, 30),
+      ),
+      Quest(
+        id: '4',
+        title: 'Evening Study Session',
         difficulty: QuestDifficulty.hard,
-        deadline: now.add(const Duration(days: 1)),
+        deadline: at(17, 0),
       ),
     ];
   }

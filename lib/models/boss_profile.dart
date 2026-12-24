@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 
+import 'quest.dart';
+
 class BossProfile {
   final String name;
+  final String stageName;
+  final String asset;
+  final QuestDifficulty weakness;
   final IconData icon;
   final Color color;
 
   const BossProfile({
     required this.name,
+    required this.stageName,
+    required this.asset,
+    required this.weakness,
     required this.icon,
     required this.color,
   });
@@ -14,28 +22,43 @@ class BossProfile {
 
 const List<BossProfile> defaultBossRoster = [
   BossProfile(
-    name: 'Slime King',
+    name: 'Misty Slime',
+    stageName: 'Misty Lake',
+    asset: 'assets/images/boss_slime.jpg',
+    weakness: QuestDifficulty.easy,
     icon: Icons.water_drop_rounded,
-    color: Color(0xFF2EC4B6),
+    color: Color(0xFF7BB3A3),
   ),
   BossProfile(
-    name: 'Time Golem',
-    icon: Icons.hourglass_bottom_rounded,
-    color: Color(0xFFFF9F1C),
+    name: 'Moss Golem',
+    stageName: 'Amber Meadow',
+    asset: 'assets/images/boss_golem.jpg',
+    weakness: QuestDifficulty.medium,
+    icon: Icons.landscape_rounded,
+    color: Color(0xFFF2B84B),
   ),
   BossProfile(
-    name: 'Dark Knight',
+    name: 'Hollow Knight',
+    stageName: 'Lilac Keep',
+    asset: 'assets/images/boss_knight.jpg',
+    weakness: QuestDifficulty.hard,
     icon: Icons.shield_rounded,
-    color: Color(0xFF5E60CE),
+    color: Color(0xFF7B88C9),
   ),
   BossProfile(
-    name: 'Dragon Lord',
+    name: 'Ember Dragon',
+    stageName: 'Cinder Peak',
+    asset: 'assets/images/boss_dragon.jpg',
+    weakness: QuestDifficulty.hard,
     icon: Icons.whatshot_rounded,
-    color: Color(0xFFE63946),
+    color: Color(0xFFF27979),
   ),
   BossProfile(
-    name: 'Overworld of Shadows',
+    name: 'Night Wisp',
+    stageName: 'Void Gate',
+    asset: 'assets/images/boss_wisp.jpg',
+    weakness: QuestDifficulty.medium,
     icon: Icons.nights_stay_rounded,
-    color: Color(0xFFB5179E),
+    color: Color(0xFF9F85E8),
   ),
 ];
