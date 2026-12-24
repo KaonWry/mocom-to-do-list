@@ -1142,7 +1142,7 @@ class _SpeechBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(top: 20, bottom: 6),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
