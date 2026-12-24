@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_theme.dart';
 
@@ -124,6 +125,13 @@ class _PressableState extends State<Pressable> {
     setState(() => _pressed = value);
   }
 
+  void _handleTap() {
+    if (widget.enableFeedback) {
+      HapticFeedback.selectionClick();
+    }
+    widget.onTap?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null || widget.onLongPress != null;
@@ -132,13 +140,419 @@ class _PressableState extends State<Pressable> {
       onTapDown: enabled ? (_) => _setPressed(true) : null,
       onTapUp: enabled ? (_) => _setPressed(false) : null,
       onTapCancel: enabled ? () => _setPressed(false) : null,
-      onTap: widget.onTap,
+      onTap: widget.onTap == null ? null : _handleTap,
       onLongPress: widget.onLongPress,
       child: AnimatedScale(
         scale: _pressed && enabled ? widget.pressedScale : 1.0,
-        duration: AppDurations.press,
+        duration: enabled
+            ? AppDurations.press
+            : Duration.zero,
         curve: AppCurves.easeOut,
         child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Icon that pops (scale + slight tilt) when [trigger] changes. Use it for
+/// icons that react to state changes: inventory counts, hits, crit, tabs.
+class IconPop extends StatefulWidget {
+  final Widget child;
+  final int trigger;
+  final double scale;
+  final bool enabled;
+
+  const IconPop({
+    super.key,
+    required this.child,
+    this.trigger = 0,
+    this.scale = 1.22,
+    this.enabled = true,
+  });
+
+  @override
+  State<IconPop> createState() => _IconPopState();
+}
+
+class _IconPopState extends State<IconPop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+      value: 1,
+    );
+  }
+
+  @override
+  void didUpdateWidget(IconPop oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.enabled && widget.trigger != oldWidget.trigger) {
+      _ctrl.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      child: widget.child,
+      builder: (context, child) {
+        if (!widget.enabled ||
+            reduceMotion(context) ||
+            _ctrl.status != AnimationStatus.forward) {
+          return child!;
+        }
+        final t = _ctrl.value;
+        final pop = math.sin(t * math.pi);
+        return Transform.rotate(
+          angle: pop * 0.14 * (t < 0.5 ? 1 : -1),
+          child: Transform.scale(
+            scale: 1 + (widget.scale - 1) * pop,
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Primary call-to-action: press scale + haptic, icon nudge, optional pulse
+/// and loading spinner. Used for Shop, Inventory, Sage and dialog actions so
+/// every main action shares the same motion language.
+class AnimatedCTA extends StatefulWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onTap;
+  final bool loading;
+  final bool expanded;
+  final Color? background;
+  final Color? foreground;
+  final bool pulse;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Widget? leading;
+
+  const AnimatedCTA({
+    super.key,
+    required this.label,
+    this.icon,
+    this.onTap,
+    this.loading = false,
+    this.expanded = false,
+    this.background,
+    this.foreground,
+    this.pulse = false,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+    this.radius = AppRadius.lg,
+    this.leading,
+  });
+
+  @override
+  State<AnimatedCTA> createState() => _AnimatedCTAState();
+}
+
+class _AnimatedCTAState extends State<AnimatedCTA>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseCtrl;
+  bool _pressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    );
+    if (widget.pulse && widget.onTap != null && !kTestEnvironment) {
+      _pulseCtrl.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(AnimatedCTA oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final shouldPulse =
+        widget.pulse && widget.onTap != null && !kTestEnvironment;
+    if (shouldPulse && !_pulseCtrl.isAnimating) {
+      _pulseCtrl.repeat(reverse: true);
+    } else if (!shouldPulse && _pulseCtrl.isAnimating) {
+      _pulseCtrl.stop();
+      _pulseCtrl.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseCtrl.dispose();
+    super.dispose();
+  }
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null && !widget.loading;
+    final bg = widget.background ?? AppColors.primary;
+    final fg = widget.foreground ?? AppColors.onPrimary;
+    final noMotion = reduceMotion(context);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: enabled ? (_) => _setPressed(true) : null,
+      onTapUp: enabled ? (_) => _setPressed(false) : null,
+      onTapCancel: enabled ? () => _setPressed(false) : null,
+      onTap: enabled
+          ? () {
+              if (!kTestEnvironment) HapticFeedback.selectionClick();
+              widget.onTap?.call();
+            }
+          : null,
+      child: AnimatedBuilder(
+        animation: _pulseCtrl,
+        builder: (context, _) {
+          final pulse = widget.pulse && !noMotion ? _pulseCtrl.value : 0.0;
+          return AnimatedScale(
+            scale: _pressed ? 0.965 : 1.0,
+            duration: AppDurations.press,
+            curve: AppCurves.easeOut,
+            child: AnimatedContainer(
+              duration: AppDurations.micro,
+              curve: AppCurves.easeOut,
+              width: widget.expanded ? double.infinity : null,
+              padding: widget.padding,
+              decoration: BoxDecoration(
+                color: enabled ? bg : bg.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(widget.radius),
+                boxShadow: enabled
+                    ? [
+                        BoxShadow(
+                          color: bg.withValues(alpha: 0.26 + 0.12 * pulse),
+                          blurRadius: 18 + 6 * pulse,
+                          offset: const Offset(0, 7),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize:
+                    widget.expanded ? MainAxisSize.max : MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (widget.loading)
+                    SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: fg,
+                      ),
+                    )
+                  else if (widget.leading != null)
+                    widget.leading!
+                  else if (widget.icon != null)
+                    AnimatedRotation(
+                      turns: _pressed ? -0.045 : 0,
+                      duration: AppDurations.micro,
+                      curve: AppCurves.easeOut,
+                      child: Icon(widget.icon, size: 18, color: fg),
+                    ),
+                  if ((widget.loading ||
+                          widget.icon != null ||
+                          widget.leading != null) &&
+                      widget.label.isNotEmpty)
+                    const SizedBox(width: 8),
+                  Flexible(
+                    child: AnimatedSlide(
+                      offset: _pressed
+                          ? const Offset(0, 0.06)
+                          : Offset.zero,
+                      duration: AppDurations.micro,
+                      curve: AppCurves.easeOut,
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.labelLg.copyWith(color: fg),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Circular icon button with press bounce and optional count badge.
+class AnimatedIconButton extends StatefulWidget {
+  final IconData icon;
+  final String label;
+  final Color background;
+  final Color foreground;
+  final VoidCallback? onTap;
+  final double size;
+  final int badgeCount;
+  final bool showDot;
+  final Widget? child;
+  final int bounceTrigger;
+
+  const AnimatedIconButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.background,
+    required this.foreground,
+    this.onTap,
+    this.size = 44,
+    this.badgeCount = 0,
+    this.showDot = false,
+    this.child,
+    this.bounceTrigger = 0,
+  });
+
+  @override
+  State<AnimatedIconButton> createState() => _AnimatedIconButtonState();
+}
+
+class _AnimatedIconButtonState extends State<AnimatedIconButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _bounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _bounce = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 340),
+    );
+  }
+
+  @override
+  void didUpdateWidget(AnimatedIconButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.bounceTrigger != oldWidget.bounceTrigger &&
+        !kTestEnvironment) {
+      _bounce.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _bounce.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: widget.label,
+      child: Semantics(
+        button: true,
+        label: widget.label,
+        child: Pressable(
+          onTap: widget.onTap,
+          pressedScale: 0.9,
+          child: SizedBox(
+            width: widget.size,
+            height: widget.size,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                AnimatedBuilder(
+                  animation: _bounce,
+                  child: Container(
+                    width: widget.size,
+                    height: widget.size,
+                    decoration: BoxDecoration(
+                      color: widget.background,
+                      shape: BoxShape.circle,
+                    ),
+                    clipBehavior: widget.child == null ? Clip.none : Clip.antiAlias,
+                    alignment: Alignment.center,
+                    child: widget.child ??
+                        Icon(
+                          widget.icon,
+                          size: widget.size * 0.46,
+                          color: widget.foreground,
+                        ),
+                  ),
+                  builder: (context, child) {
+                    if (_bounce.status != AnimationStatus.forward &&
+                        _bounce.status != AnimationStatus.reverse) {
+                      return child!;
+                    }
+                    final t = _bounce.value;
+                    final pop = math.sin(t * math.pi);
+                    return Transform.rotate(
+                      angle: pop * 0.22,
+                      child: Transform.scale(
+                        scale: 1 + 0.14 * pop,
+                        child: child,
+                      ),
+                    );
+                  },
+                ),
+                if (widget.badgeCount > 0)
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 18),
+                      height: 18,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.coralHeart,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: Text(
+                        '${widget.badgeCount}',
+                        style: AppTextStyles.labelXs.copyWith(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontFeatures: kTabularFigures,
+                        ),
+                      ),
+                    ),
+                  )
+                else if (widget.showDot)
+                  Positioned(
+                    top: 1,
+                    right: 1,
+                    child: Container(
+                      width: 11,
+                      height: 11,
+                      decoration: BoxDecoration(
+                        color: AppColors.coralHeart,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -115,7 +115,7 @@ object LockOverlayController {
         val failedTitles = BlockerStorage.getFailedQuestTitles(context)
 
         val root = BlockerOverlayLayout(context).apply {
-            setBackgroundColor(Color.parseColor("#FF11131A"))
+            setBackgroundColor(Color.parseColor("#FFF7F5F0"))
             isFocusableInTouchMode = true
             requestFocus()
             setOnKeyListener { _, keyCode, event ->
@@ -144,30 +144,31 @@ object LockOverlayController {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(context, 20), dp(context, 24), dp(context, 20), dp(context, 20))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#FF1C202B"))
-                cornerRadius = dp(context, 20).toFloat()
-                setStroke(dp(context, 2), Color.parseColor("#889D7BFF"))
+                setColor(Color.parseColor("#FFFFFFFF"))
+                cornerRadius = dp(context, 24).toFloat()
+                setStroke(dp(context, 2), Color.parseColor("#FFDDE1FF"))
             }
+            elevation = dp(context, 8).toFloat()
             alpha = 0f
             translationY = dp(context, 28).toFloat()
         }
 
         val badge = TextView(context).apply {
             text = "UJIAN SPHINX PENJAGA GERBANG"
-            setTextColor(Color.parseColor("#FFC4B5FD"))
+            setTextColor(Color.parseColor("#FF6E58C9"))
             textSize = 10.5f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#269D7BFF"))
+                setColor(Color.parseColor("#FFEDE4FF"))
                 cornerRadius = dp(context, 99).toFloat()
-                setStroke(dp(context, 1), Color.parseColor("#669D7BFF"))
+                setStroke(dp(context, 1), Color.parseColor("#FFD8CCFF"))
             }
         }
 
         val title = TextView(context).apply {
             text = "$blockedAppLabel Terkunci!"
-            setTextColor(Color.WHITE)
+            setTextColor(Color.parseColor("#FF4A5568"))
             textSize = 21f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
@@ -183,7 +184,7 @@ object LockOverlayController {
         val subtitle = TextView(context).apply {
             text =
                 "${reasonText}Jawab teka-teki Sphinx untuk akses darurat 2 menit, atau buka Quest Rush untuk menuntaskan quest."
-            setTextColor(Color.parseColor("#B3FFFFFF"))
+            setTextColor(Color.parseColor("#FF5D6B7D"))
             textSize = 12.5f
             gravity = Gravity.CENTER
             setLineSpacing(dp(context, 3).toFloat(), 1f)
@@ -194,15 +195,15 @@ object LockOverlayController {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(context, 14), dp(context, 14), dp(context, 14), dp(context, 14))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#FF11131A"))
-                cornerRadius = dp(context, 14).toFloat()
-                setStroke(dp(context, 1), Color.parseColor("#26FFFFFF"))
+                setColor(Color.parseColor("#FFF7F5F0"))
+                cornerRadius = dp(context, 16).toFloat()
+                setStroke(dp(context, 1), Color.parseColor("#FFEFECE6"))
             }
         }
 
         val introView = TextView(context).apply {
             text = "\"${sphinx.riddleIntro}\""
-            setTextColor(Color.parseColor("#FFC4B5FD"))
+            setTextColor(Color.parseColor("#FF7C63D6"))
             textSize = 12f
             setTypeface(null, Typeface.ITALIC)
             setLineSpacing(dp(context, 3).toFloat(), 1f)
@@ -211,7 +212,7 @@ object LockOverlayController {
 
         val questionView = TextView(context).apply {
             text = sphinx.question
-            setTextColor(Color.WHITE)
+            setTextColor(Color.parseColor("#FF4A5568"))
             textSize = 14.5f
             typeface = Typeface.DEFAULT_BOLD
             setLineSpacing(dp(context, 3).toFloat(), 1f)
@@ -231,13 +232,13 @@ object LockOverlayController {
             visibility = View.GONE
             text = "Masuk ke $blockedAppLabel (2 Menit)"
             isAllCaps = false
-            setTextColor(Color.BLACK)
+            setTextColor(Color.WHITE)
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(context, 16), dp(context, 13), dp(context, 16), dp(context, 13))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#FF22C55E"))
-                cornerRadius = dp(context, 12).toFloat()
+                setColor(Color.parseColor("#FF30685A"))
+                cornerRadius = dp(context, 14).toFloat()
             }
             setOnClickListener {
                 if (blockedPackage.isNotEmpty()) {
@@ -261,14 +262,14 @@ object LockOverlayController {
                 text = "$label. $optionText"
                 isAllCaps = false
                 gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                setTextColor(Color.WHITE)
+                setTextColor(Color.parseColor("#FF4A5568"))
                 textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
                 setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12))
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#FF11131A"))
-                    cornerRadius = dp(context, 12).toFloat()
-                    setStroke(dp(context, 1), Color.parseColor("#33FFFFFF"))
+                    setColor(Color.parseColor("#FFF7F5F0"))
+                    cornerRadius = dp(context, 14).toFloat()
+                    setStroke(dp(context, 1), Color.parseColor("#FFDDD9E6"))
                 }
                 setOnClickListener {
                     if (hasAnswered) return@setOnClickListener
@@ -278,19 +279,19 @@ object LockOverlayController {
                         btn.isEnabled = false
                         when {
                             bIdx == sphinx.correctIndex -> {
-                                btn.setTextColor(Color.parseColor("#FF86EFAC"))
+                                btn.setTextColor(Color.parseColor("#FF145043"))
                                 btn.background = GradientDrawable().apply {
-                                    setColor(Color.parseColor("#2622C55E"))
-                                    cornerRadius = dp(context, 12).toFloat()
-                                    setStroke(dp(context, 2), Color.parseColor("#FF22C55E"))
+                                    setColor(Color.parseColor("#FFB2EBDA"))
+                                    cornerRadius = dp(context, 14).toFloat()
+                                    setStroke(dp(context, 2), Color.parseColor("#FF30685A"))
                                 }
                             }
                             bIdx == idx -> {
-                                btn.setTextColor(Color.parseColor("#FFFCA5A5"))
+                                btn.setTextColor(Color.parseColor("#FF93000A"))
                                 btn.background = GradientDrawable().apply {
-                                    setColor(Color.parseColor("#26E63946"))
-                                    cornerRadius = dp(context, 12).toFloat()
-                                    setStroke(dp(context, 2), Color.parseColor("#FFE63946"))
+                                    setColor(Color.parseColor("#FFFFDAD6"))
+                                    cornerRadius = dp(context, 14).toFloat()
+                                    setStroke(dp(context, 2), Color.parseColor("#FFBA1A1A"))
                                 }
                             }
                             else -> {
@@ -304,11 +305,11 @@ object LockOverlayController {
                     if (isCorrect) {
                         feedbackText.text =
                             "Benar! Gerbang terbuka sementara (2 menit).\n${sphinx.explanation}"
-                        feedbackText.setTextColor(Color.parseColor("#FF86EFAC"))
+                        feedbackText.setTextColor(Color.parseColor("#FF145043"))
                         feedbackText.background = GradientDrawable().apply {
-                            setColor(Color.parseColor("#2622C55E"))
-                            cornerRadius = dp(context, 12).toFloat()
-                            setStroke(dp(context, 1), Color.parseColor("#8822C55E"))
+                            setColor(Color.parseColor("#FFB2EBDA"))
+                            cornerRadius = dp(context, 14).toFloat()
+                            setStroke(dp(context, 1), Color.parseColor("#FF30685A"))
                         }
                         if (blockedPackage.isNotEmpty()) {
                             tempUnlockButton.visibility = View.VISIBLE
@@ -316,11 +317,11 @@ object LockOverlayController {
                     } else {
                         feedbackText.text =
                             "Jawaban Salah! Gerbang tetap terkunci.\n${sphinx.explanation}"
-                        feedbackText.setTextColor(Color.parseColor("#FFFCA5A5"))
+                        feedbackText.setTextColor(Color.parseColor("#FF93000A"))
                         feedbackText.background = GradientDrawable().apply {
-                            setColor(Color.parseColor("#26E63946"))
-                            cornerRadius = dp(context, 12).toFloat()
-                            setStroke(dp(context, 1), Color.parseColor("#88E63946"))
+                            setColor(Color.parseColor("#FFFFDAD6"))
+                            cornerRadius = dp(context, 14).toFloat()
+                            setStroke(dp(context, 1), Color.parseColor("#FFBA1A1A"))
                         }
                     }
                 }
@@ -339,13 +340,13 @@ object LockOverlayController {
         val openQuestRushButton = Button(context).apply {
             text = "Buka Quest Rush & Selesaikan Quest"
             isAllCaps = false
-            setTextColor(Color.BLACK)
+            setTextColor(Color.WHITE)
             textSize = 13.5f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(context, 16), dp(context, 13), dp(context, 16), dp(context, 13))
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#FFFFB703"))
-                cornerRadius = dp(context, 12).toFloat()
+                setColor(Color.parseColor("#FF4B5895"))
+                cornerRadius = dp(context, 14).toFloat()
             }
             setOnClickListener {
                 val launchIntent = Intent(context, MainActivity::class.java).apply {
@@ -363,13 +364,13 @@ object LockOverlayController {
         val homeButton = Button(context).apply {
             text = "Kembali ke Beranda"
             isAllCaps = false
-            setTextColor(Color.parseColor("#B3FFFFFF"))
+            setTextColor(Color.parseColor("#FF5D6B7D"))
             textSize = 13f
             setPadding(dp(context, 16), dp(context, 11), dp(context, 16), dp(context, 11))
             background = GradientDrawable().apply {
                 setColor(Color.TRANSPARENT)
-                cornerRadius = dp(context, 12).toFloat()
-                setStroke(dp(context, 1), Color.parseColor("#40FFFFFF"))
+                cornerRadius = dp(context, 14).toFloat()
+                setStroke(dp(context, 1), Color.parseColor("#FFC6C5D1"))
             }
             setOnClickListener {
                 goHome(context)

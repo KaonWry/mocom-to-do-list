@@ -99,9 +99,10 @@ class _BossDefeatedCard extends StatelessWidget {
                         boxShadow: AppColors.elevatedShadow,
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: Opacity(
-                        opacity: 0.85,
-                        child: Image.asset(defeatedBoss.asset, fit: BoxFit.cover),
+                      padding: const EdgeInsets.all(8),
+                      child: Image.asset(
+                        defeatedBoss.asset,
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ),
@@ -164,13 +165,17 @@ class _BossDefeatedCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.base),
+                    Container(
+                      width: 44,
+                      height: 44,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: nextBoss.color.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(AppRadius.base),
+                      ),
                       child: Image.asset(
                         nextBoss.asset,
-                        width: 44,
-                        height: 44,
-                        fit: BoxFit.cover,
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(width: 10),

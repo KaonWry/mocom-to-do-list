@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models/boss_profile.dart';
 import '../models/quest.dart';
+import '../models/sage_avatar.dart';
 import '../theme/animations.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
@@ -19,9 +20,10 @@ class ArenaTab extends StatefulWidget {
   final int bossMaxHp;
   final int currentBossGoldReward;
   final int weaponLevel;
-  final int armorLevel;
   final int bonusWeaponDamage;
   final int playerLevel;
+  final SageAvatar sageAvatar;
+  final int inventoryCount;
   final int heroAtk;
   final int playerMaxLp;
   final bool isRageActive;
@@ -42,6 +44,7 @@ class ArenaTab extends StatefulWidget {
   final VoidCallback onAddQuest;
   final VoidCallback onOpenUpgrade;
   final VoidCallback onOpenSage;
+  final VoidCallback onOpenInventory;
   final ValueChanged<Quest> onCompleteQuest;
   final ValueChanged<Quest> onDeleteQuest;
   final int Function(Quest) calculateDamage;
@@ -57,9 +60,10 @@ class ArenaTab extends StatefulWidget {
     required this.bossMaxHp,
     required this.currentBossGoldReward,
     required this.weaponLevel,
-    required this.armorLevel,
     required this.bonusWeaponDamage,
     required this.playerLevel,
+    required this.sageAvatar,
+    required this.inventoryCount,
     required this.heroAtk,
     required this.playerMaxLp,
     required this.isRageActive,
@@ -80,6 +84,7 @@ class ArenaTab extends StatefulWidget {
     required this.onAddQuest,
     required this.onOpenUpgrade,
     required this.onOpenSage,
+    required this.onOpenInventory,
     required this.onCompleteQuest,
     required this.onDeleteQuest,
     required this.calculateDamage,
@@ -98,6 +103,9 @@ class _ArenaTabState extends State<ArenaTab>
   final List<_FloatingHit> _floatingHits = [];
   int _hitSeq = 0;
   final List<Timer> _hitTimers = [];
+  bool _heroAttacking = false;
+  bool _bossHurt = false;
+  Timer? _poseTimer;
 
   @override
   void initState() {
@@ -112,8 +120,25 @@ class _ArenaTabState extends State<ArenaTab>
   @override
   void didUpdateWidget(ArenaTab oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.boss.name != oldWidget.boss.name) {
+      _poseTimer?.cancel();
+      _heroAttacking = false;
+      _bossHurt = false;
+    }
     if (widget.damageEventId != oldWidget.damageEventId &&
         widget.lastDamage > 0) {
+      _poseTimer?.cancel();
+      setState(() {
+        _heroAttacking = true;
+        _bossHurt = true;
+      });
+      _poseTimer = Timer(const Duration(milliseconds: 700), () {
+        if (!mounted) return;
+        setState(() {
+          _heroAttacking = false;
+          _bossHurt = false;
+        });
+      });
       final id = _hitSeq++;
       setState(() {
         _floatingHits.add(
@@ -137,6 +162,7 @@ class _ArenaTabState extends State<ArenaTab>
 
   @override
   void dispose() {
+    _poseTimer?.cancel();
     for (final t in _hitTimers) {
       t.cancel();
     }
@@ -245,7 +271,7 @@ class _ArenaTabState extends State<ArenaTab>
                 );
               },
               child: Image.asset(
-                'assets/images/arena_bg.jpg',
+                'assets/images/arena_bg_clean.jpg',
                 fit: BoxFit.fitWidth,
                 width: double.infinity,
                 alignment: Alignment.bottomCenter,
@@ -254,6 +280,7 @@ class _ArenaTabState extends State<ArenaTab>
             ),
           ),
         ),
+        _buildSprites(context, normalMotion),
         // Floating damage numbers over the boss side
         ..._floatingHits.asMap().entries.map((entry) {
           final hit = entry.value;
@@ -294,6 +321,92 @@ class _ArenaTabState extends State<ArenaTab>
       trigger: widget.damageEventId,
       amplitude: 5,
       child: SizedBox(height: height, child: stage),
+    );
+  }
+
+  Widget _buildSprites(BuildContext context, bool normalMotion) {
+    final width = MediaQuery.sizeOf(context).width;
+    final unit = width.clamp(320.0, 520.0);
+    final heroH = (unit * 0.34).clamp(104.0, 150.0);
+    final bossH = (unit * 0.31).clamp(96.0, 140.0);
+    const heroIdle = 'assets/images/hero_idle.png';
+    const heroAttack = 'assets/images/hero_attack.png';
+    const heroHurt = 'assets/images/hero_hurt.png';
+    final hasFailedQuest = widget.activeQuests.any((q) => q.isFailed);
+    final heroAsset = _heroAttacking
+        ? heroAttack
+        : (hasFailedQuest ? heroHurt : heroIdle);
+    final bossAsset = _bossHurt ? widget.boss.hurtImage : widget.boss.asset;
+
+    Widget poseImage(String asset, double height) {
+      return AnimatedSwitcher(
+        duration: normalMotion
+            ? const Duration(milliseconds: 130)
+            : Duration.zero,
+        transitionBuilder: (child, animation) {
+          return FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.94, end: 1).animate(
+                CurvedAnimation(parent: animation, curve: AppCurves.easeOut),
+              ),
+              child: child,
+            ),
+          );
+        },
+        child: Image.asset(
+          asset,
+          key: ValueKey<String>(asset),
+          height: height,
+          fit: BoxFit.contain,
+          gaplessPlayback: true,
+        ),
+      );
+    }
+
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: IgnorePointer(
+        child: SizedBox(
+          height: 190,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: unit * 0.055,
+                bottom: unit * 0.175,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  curve: AppCurves.easeOut,
+                  transform: Matrix4.translationValues(
+                    _heroAttacking ? 16 : 0,
+                    _heroAttacking ? -4 : 0,
+                    0,
+                  ),
+                  child: Floaty(
+                    enabled: normalMotion && !_heroAttacking,
+                    amplitude: 3,
+                    period: const Duration(milliseconds: 2800),
+                    child: poseImage(heroAsset, heroH),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: unit * 0.055,
+                bottom: unit * 0.17,
+                child: Floaty(
+                  enabled: normalMotion && !_bossHurt,
+                  amplitude: 2.5,
+                  period: const Duration(milliseconds: 3300),
+                  child: poseImage(bossAsset, bossH),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -378,16 +491,17 @@ class _ArenaTabState extends State<ArenaTab>
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      width: 24,
-                      height: 24,
-                      decoration: const BoxDecoration(
+                      width: 26,
+                      height: 26,
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.hardTint,
+                        color: widget.boss.color.withValues(alpha: 0.22),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Image.asset(
-                        widget.boss.asset,
-                        fit: BoxFit.cover,
+                        _bossHurt ? widget.boss.hurtImage : widget.boss.asset,
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ],
@@ -395,6 +509,17 @@ class _ArenaTabState extends State<ArenaTab>
               ],
             ),
           ),
+        ),
+        const SizedBox(width: 8),
+        AnimatedIconButton(
+          icon: AppIcons.backpack,
+          label: 'Inventory',
+          background: AppColors.surface,
+          foreground: AppColors.onSurface,
+          size: 38,
+          badgeCount: widget.inventoryCount,
+          bounceTrigger: widget.inventoryCount,
+          onTap: widget.onOpenInventory,
         ),
         const SizedBox(width: 8),
         Container(
@@ -408,7 +533,15 @@ class _ArenaTabState extends State<ArenaTab>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(AppIcons.bolt, size: 13, color: AppColors.coinGold),
+              IconPop(
+                trigger: widget.hits,
+                enabled: motionEnabled(context),
+                child: const Icon(
+                  AppIcons.bolt,
+                  size: 13,
+                  color: AppColors.coinGold,
+                ),
+              ),
               const SizedBox(width: 4),
               AnimatedSwitcher(
                 duration: reduceMotion(context)
@@ -937,10 +1070,11 @@ class _ArenaTabState extends State<ArenaTab>
           const SizedBox(width: 16),
           _DockButton(
             icon: AppIcons.autoAwesome,
-            background: AppColors.primaryContainer,
-            foreground: AppColors.onPrimaryContainer,
+            background: widget.sageAvatar.tint,
+            foreground: AppColors.onSurface,
             label: 'Sage AI',
             showDot: true,
+            avatarAsset: widget.sageAvatar.asset,
             onTap: widget.onOpenSage,
           ),
         ],
@@ -1408,6 +1542,7 @@ class _DockButton extends StatelessWidget {
   final String label;
   final bool active;
   final bool showDot;
+  final String? avatarAsset;
   final VoidCallback? onTap;
 
   const _DockButton({
@@ -1417,6 +1552,7 @@ class _DockButton extends StatelessWidget {
     required this.label,
     this.active = false,
     this.showDot = false,
+    this.avatarAsset,
     this.onTap,
   });
 
@@ -1452,13 +1588,29 @@ class _DockButton extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: background,
                     shape: BoxShape.circle,
+                    border: avatarAsset != null
+                        ? Border.all(color: Colors.white, width: 2)
+                        : null,
                     boxShadow: active ? AppColors.primaryShadow : null,
                   ),
-                  child: Icon(
-                    icon,
-                    size: active ? 23 : 19,
-                    color: foreground,
-                  ),
+                  clipBehavior: avatarAsset != null
+                      ? Clip.antiAlias
+                      : Clip.none,
+                  child: avatarAsset != null
+                      ? Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: ClipOval(
+                            child: Image.asset(
+                              avatarAsset!,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        )
+                      : Icon(
+                          icon,
+                          size: active ? 23 : 19,
+                          color: foreground,
+                        ),
                 ),
                 if (showDot)
                   Positioned(

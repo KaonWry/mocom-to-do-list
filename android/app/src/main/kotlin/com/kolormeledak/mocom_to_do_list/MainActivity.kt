@@ -1,5 +1,6 @@
 package com.kolormeledak.mocom_to_do_list
 
+import android.Manifest
 import android.app.AlarmManager
 import android.content.ComponentName
 import android.content.Context
@@ -11,6 +12,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import android.text.TextUtils
 import com.kolormeledak.mocom_to_do_list.blocker.AppBlockerAccessibilityService
@@ -29,6 +31,16 @@ class MainActivity : FlutterActivity() {
     }
 
     private val backgroundExecutor = Executors.newSingleThreadExecutor()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 9001)
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -121,7 +133,8 @@ class MainActivity : FlutterActivity() {
                     }
                     "syncEarliestDeadline" -> {
                         val epochMillis = call.argument<Number>("epochMillis")?.toLong()
-                        DeadlineScheduler.schedule(this, epochMillis)
+                        val title = call.argument<String>("title") ?: ""
+                        DeadlineScheduler.schedule(this, epochMillis, title)
                         result.success(true)
                     }
                     else -> result.notImplemented()

@@ -67,14 +67,19 @@ class AppBlockerService {
       isAndroidOverride ?? (!kIsWeb && Platform.isAndroid);
 
   static int? earliestActiveDeadlineMillis(List<Quest> quests) {
-    DateTime? earliest;
+    return earliestActiveQuest(quests)?.deadline.millisecondsSinceEpoch;
+  }
+
+  /// Quest aktif dengan tenggat paling dekat (dipakai untuk alarm & notifikasi).
+  static Quest? earliestActiveQuest(List<Quest> quests) {
+    Quest? earliest;
     for (final quest in quests) {
       if (quest.isDone || quest.isFailed) continue;
-      if (earliest == null || quest.deadline.isBefore(earliest)) {
-        earliest = quest.deadline;
+      if (earliest == null || quest.deadline.isBefore(earliest.deadline)) {
+        earliest = quest;
       }
     }
-    return earliest?.millisecondsSinceEpoch;
+    return earliest;
   }
 
   Future<BlockerPermissionsStatus> getPermissionsStatus() async {
@@ -219,8 +224,10 @@ class AppBlockerService {
   Future<void> syncEarliestDeadline(List<Quest> quests) async {
     if (!isSupported) return;
     try {
+      final earliest = earliestActiveQuest(quests);
       await _channel.invokeMethod<void>('syncEarliestDeadline', {
-        'epochMillis': earliestActiveDeadlineMillis(quests),
+        'epochMillis': earliest?.deadline.millisecondsSinceEpoch,
+        'title': earliest?.title ?? '',
       });
     } on MissingPluginException {
       // Ignored in non-Android test environments.

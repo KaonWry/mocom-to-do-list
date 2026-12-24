@@ -20,6 +20,7 @@ object BlockerStorage {
     private const val KEY_BLOCKED_PACKAGES = "blocked_packages"
     private const val KEY_IS_APPS_LOCKED = "is_apps_locked"
     private const val KEY_NEXT_DEADLINE_MILLIS = "next_deadline_millis"
+    private const val KEY_NEXT_DEADLINE_TITLE = "next_deadline_title"
     private const val KEY_FAILED_QUEST_TITLES = "failed_quest_titles"
     private const val KEY_TEMP_UNLOCK_PREFIX = "temp_unlock_"
 
@@ -108,6 +109,14 @@ object BlockerStorage {
 
     fun setNextDeadlineMillis(context: Context, millis: Long?) {
         prefs(context).edit().putLong(KEY_NEXT_DEADLINE_MILLIS, millis ?: -1L).apply()
+    }
+
+    fun getNextDeadlineTitle(context: Context): String {
+        return prefs(context).getString(KEY_NEXT_DEADLINE_TITLE, "") ?: ""
+    }
+
+    fun setNextDeadlineTitle(context: Context, title: String) {
+        prefs(context).edit().putString(KEY_NEXT_DEADLINE_TITLE, title).apply()
     }
 
     fun getSphinxQuestion(context: Context): SphinxQuestion {

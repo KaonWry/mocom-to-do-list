@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -115,4 +117,124 @@ void main() {
       expect(pillEnabled('Crit 0/2 Roll'), isFalse);
     },
   );
+
+  testWidgets('Inventory uses a bought potion and Shop puts new buys into Inventory', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      StorageService.gameStateKey: jsonEncode(
+        const GameStateData(gold: 200, ragePotions: 1).toMap(),
+      ),
+    });
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const QuestRouletteApp());
+    await tester.pumpAndSettle();
+
+    // Arena header Inventory button opens the inventory, not the shop.
+    await tester.tap(find.byTooltip('Inventory'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inventory'), findsWidgets);
+    expect(find.text('Rage Potion'), findsOneWidget);
+    expect(find.text('Adventurer Shop'), findsNothing);
+
+    await tester.tap(find.text('Use').first);
+    await tester.pumpAndSettle();
+    // The only potion was used, so the inventory now shows the empty state.
+    expect(find.text('0 item'), findsOneWidget);
+    expect(find.text('Inventory kosong'), findsOneWidget);
+
+    // Close the sheet and open the Hub -> Shop.
+    Navigator.of(tester.element(find.text('Inventory').last)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Upgrade'));
+    await tester.pumpAndSettle();
+    expect(find.text('Level Up'), findsOneWidget);
+    expect(find.text('Mossweave Tunic'), findsNothing);
+    expect(find.byTooltip('Armor Upgrades'), findsNothing);
+
+    await tester.tap(find.byTooltip('Shop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Adventurer Shop'), findsOneWidget);
+    final buyButton = find.text('Buy').first;
+    await tester.ensureVisible(buyButton);
+    await tester.pumpAndSettle();
+    await tester.tap(buyButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Owned: 1'), findsWidgets);
+  });
+
+  testWidgets('Sage avatar can be customized and is saved', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+
+    await tester.pumpWidget(const QuestRouletteApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Sage AI'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sage’s Wisdom'), findsOneWidget);
+    expect(find.text('Sage: Tactical Owl'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Ember Guide'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sage: Ember Guide'), findsOneWidget);
+
+    final prefs = await SharedPreferences.getInstance();
+    final saved = jsonDecode(prefs.getString(StorageService.gameStateKey)!)
+        as Map<String, dynamic>;
+    expect(saved['sageAvatar'], 'flame');
+  });
+
+  testWidgets('Arena, Hub, Inventory and Sage fit a 390x884 phone without errors', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      StorageService.gameStateKey: jsonEncode(
+        const GameStateData(
+          gold: 300,
+          ragePotions: 1,
+          wisdomElixirs: 2,
+          meteorScrolls: 1,
+        ).toMap(),
+      ),
+    });
+    tester.view.physicalSize = const Size(390, 884);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const QuestRouletteApp());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // Inventory sheet from the Arena header.
+    await tester.tap(find.byTooltip('Inventory'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Use').last); // Meteor Scroll
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    Navigator.of(tester.element(find.text('Inventory').last)).pop();
+    await tester.pumpAndSettle();
+
+    // Hub -> Shop.
+    await tester.tap(find.byTooltip('Upgrade'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Shop'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    Navigator.of(tester.element(find.text('Adventurer Shop'))).pop();
+    await tester.pumpAndSettle();
+
+    // Back to Arena -> Sage.
+    await tester.tap(find.byTooltip('Active Quests & Battle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Sage AI'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

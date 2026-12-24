@@ -13,13 +13,16 @@ class GameStateData {
   final int bossCurrentHp;
   final int bossMaxHp;
   final int weaponLevel;
-  final int armorLevel;
   final int bonusWeaponDamage;
   final bool isRageActive;
   final bool isWisdomActive;
   final String? lockedQuestId;
   final int critRollsUsed;
   final int totalDamageDealt;
+  final int ragePotions;
+  final int wisdomElixirs;
+  final int meteorScrolls;
+  final String sageAvatar;
 
   const GameStateData({
     this.playerLevel = 1,
@@ -30,13 +33,16 @@ class GameStateData {
     this.bossCurrentHp = 100,
     this.bossMaxHp = 100,
     this.weaponLevel = 0,
-    this.armorLevel = 0,
     this.bonusWeaponDamage = 0,
     this.isRageActive = false,
     this.isWisdomActive = false,
     this.lockedQuestId,
     this.critRollsUsed = 0,
     this.totalDamageDealt = 0,
+    this.ragePotions = 0,
+    this.wisdomElixirs = 0,
+    this.meteorScrolls = 0,
+    this.sageAvatar = 'owl',
   });
 
   Map<String, dynamic> toMap() {
@@ -49,13 +55,16 @@ class GameStateData {
       'bossCurrentHp': bossCurrentHp,
       'bossMaxHp': bossMaxHp,
       'weaponLevel': weaponLevel,
-      'armorLevel': armorLevel,
       'bonusWeaponDamage': bonusWeaponDamage,
       'isRageActive': isRageActive,
       'isWisdomActive': isWisdomActive,
       'lockedQuestId': lockedQuestId,
       'critRollsUsed': critRollsUsed,
       'totalDamageDealt': totalDamageDealt,
+      'ragePotions': ragePotions,
+      'wisdomElixirs': wisdomElixirs,
+      'meteorScrolls': meteorScrolls,
+      'sageAvatar': sageAvatar,
     };
   }
 
@@ -71,13 +80,16 @@ class GameStateData {
       bossCurrentHp: map['bossCurrentHp'] as int? ?? defaultBossMaxHp,
       bossMaxHp: map['bossMaxHp'] as int? ?? defaultBossMaxHp,
       weaponLevel: map['weaponLevel'] as int? ?? 0,
-      armorLevel: map['armorLevel'] as int? ?? 0,
       bonusWeaponDamage: map['bonusWeaponDamage'] as int? ?? 0,
       isRageActive: map['isRageActive'] as bool? ?? false,
       isWisdomActive: map['isWisdomActive'] as bool? ?? false,
       lockedQuestId: map['lockedQuestId'] as String?,
       critRollsUsed: map['critRollsUsed'] as int? ?? 0,
       totalDamageDealt: map['totalDamageDealt'] as int? ?? 0,
+      ragePotions: map['ragePotions'] as int? ?? 0,
+      wisdomElixirs: map['wisdomElixirs'] as int? ?? 0,
+      meteorScrolls: map['meteorScrolls'] as int? ?? 0,
+      sageAvatar: map['sageAvatar'] as String? ?? 'owl',
     );
   }
 }

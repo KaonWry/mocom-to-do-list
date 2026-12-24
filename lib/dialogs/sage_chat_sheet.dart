@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 
 Future<void> showSageChatSheet(
   BuildContext context, {
+  String avatarAsset = 'assets/images/mascot_owl.png',
   required List<Map<String, String>> chatHistory,
   required String Function() gameStateContextBuilder,
 }) {
@@ -15,6 +16,7 @@ Future<void> showSageChatSheet(
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (context) => SageChatSheet(
+      avatarAsset: avatarAsset,
       chatHistory: chatHistory,
       gameStateContextBuilder: gameStateContextBuilder,
     ),
@@ -22,11 +24,13 @@ Future<void> showSageChatSheet(
 }
 
 class SageChatSheet extends StatefulWidget {
+  final String avatarAsset;
   final List<Map<String, String>> chatHistory;
   final String Function() gameStateContextBuilder;
 
   const SageChatSheet({
     super.key,
+    this.avatarAsset = 'assets/images/mascot_owl.png',
     required this.chatHistory,
     required this.gameStateContextBuilder,
   });
@@ -198,7 +202,7 @@ class _SageChatSheetState extends State<SageChatSheet>
               );
             },
             child: Image.asset(
-              'assets/images/mascot_owl.png',
+              widget.avatarAsset,
               fit: BoxFit.cover,
             ),
           ),
@@ -261,7 +265,7 @@ class _SageChatSheetState extends State<SageChatSheet>
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Image.asset(
-                  'assets/images/mascot_owl.png',
+                  widget.avatarAsset,
                   fit: BoxFit.cover,
                 ),
               ),
@@ -270,7 +274,7 @@ class _SageChatSheetState extends State<SageChatSheet>
             Text('Menara Konsultasi Sage', style: AppTextStyles.titleMd),
             const SizedBox(height: 8),
             Text(
-              'Tanyakan urutan quest terbaik berdasarkan tenggat waktu dan sisa HP Boss. Sage membaca kondisi arena secara langsung.',
+              'Tanyakan urutan quest terbaik berdasarkan tenggat waktu dan sisa HP Boss. Sage hanya membahas quest dan strategi produktivitasmu.',
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyMd.copyWith(
                 color: AppColors.onSurfaceVariant,

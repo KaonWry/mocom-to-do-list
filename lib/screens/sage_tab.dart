@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models/boss_profile.dart';
 import '../models/quest.dart';
+import '../models/sage_avatar.dart';
 import '../theme/animations.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
@@ -11,6 +12,8 @@ import '../theme/app_theme.dart';
 /// ChronoQuest — Sage AI Advisor & Guide.
 /// 1:1 recreation of the "sage_ai_advisor_guide" reference screen.
 class SageTab extends StatefulWidget {
+  final SageAvatar avatar;
+  final ValueChanged<String> onSelectAvatar;
   final BossProfile boss;
   final int bossLevel;
   final List<Quest> activeQuests;
@@ -28,6 +31,8 @@ class SageTab extends StatefulWidget {
 
   const SageTab({
     super.key,
+    required this.avatar,
+    required this.onSelectAvatar,
     required this.boss,
     required this.bossLevel,
     required this.activeQuests,
@@ -51,7 +56,6 @@ class SageTab extends StatefulWidget {
 class _SageTabState extends State<SageTab> {
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _inputFocus = FocusNode();
-  int _selectedMode = 0;
   String _applyLabel = 'Apply Smart Quest Order';
   Timer? _applyTimer;
 
@@ -138,17 +142,7 @@ class _SageTabState extends State<SageTab> {
   }
 
   Widget _buildHeader() {
-    const accentColors = [
-      AppColors.skyBlue,
-      AppColors.sageTeal,
-      AppColors.butterYellow,
-    ];
-    const modeNames = [
-      'Tactical Owl Mode',
-      'Speed Owl Mode',
-      'Lore Owl Mode',
-    ];
-
+    final current = widget.avatar;
     return Column(
       children: [
         Row(
@@ -172,6 +166,29 @@ class _SageTabState extends State<SageTab> {
                     textAlign: TextAlign.center,
                     style: AppTextStyles.headlineLg,
                   ),
+                  const SizedBox(height: 6),
+                  AnimatedSwitcher(
+                    duration: reduceMotion(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    child: Container(
+                      key: ValueKey('sage-name-${current.id}'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: current.tint,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        'Sage: ${current.name}',
+                        style: AppTextStyles.labelXs.copyWith(
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -181,62 +198,73 @@ class _SageTabState extends State<SageTab> {
         const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(3, (index) {
-            final selected = _selectedMode == index;
+          children: List.generate(sageAvatars.length, (index) {
+            final avatar = sageAvatars[index];
+            final selected = current.id == avatar.id;
             return Padding(
-              padding: EdgeInsets.only(left: index == 0 ? 0 : 16),
+              padding: EdgeInsets.only(left: index == 0 ? 0 : 8),
               child: Tooltip(
-                message: modeNames[index],
+                message: avatar.name,
                 child: Semantics(
                   button: true,
                   selected: selected,
-                  label: modeNames[index],
+                  label: avatar.name,
                   child: Pressable(
-                    onTap: () => setState(() => _selectedMode = index),
+                    onTap: () => widget.onSelectAvatar(avatar.id),
+                    pressedScale: 0.92,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        AnimatedContainer(
+                        AnimatedScale(
+                          scale: selected ? 1.08 : 1.0,
                           duration: !motionEnabled(context)
                               ? Duration.zero
                               : AppDurations.micro,
                           curve: AppCurves.easeOut,
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            border: Border.all(
-                              color: selected
-                                  ? accentColors[index]
-                                  : accentColors[index].withValues(alpha: 0.45),
-                              width: 2,
+                          child: AnimatedContainer(
+                            duration: !motionEnabled(context)
+                                ? Duration.zero
+                                : AppDurations.micro,
+                            curve: AppCurves.easeOut,
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              border: Border.all(
+                                color: selected
+                                    ? avatar.accent
+                                    : avatar.accent.withValues(alpha: 0.35),
+                                width: selected ? 2.5 : 1.5,
+                              ),
+                              boxShadow: selected
+                                  ? AppColors.elevatedShadow
+                                  : AppColors.cardShadow,
                             ),
-                            boxShadow: AppColors.cardShadow,
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Image.asset(
-                            'assets/images/mascot_owl.png',
-                            fit: BoxFit.cover,
+                            clipBehavior: Clip.antiAlias,
+                            child: Image.asset(
+                              avatar.asset,
+                              fit: BoxFit.cover,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 4),
                         AnimatedContainer(
                           duration: AppDurations.micro,
-                          width: 20,
-                          height: 20,
+                          width: 18,
+                          height: 18,
                           decoration: BoxDecoration(
                             color: selected
-                                ? AppColors.primary
+                                ? avatar.accent
                                 : AppColors.dividerCream,
                             shape: BoxShape.circle,
                             boxShadow: selected ? AppColors.cardShadow : null,
                           ),
                           child: Icon(
-                            AppIcons.check,
-                            size: 12,
+                            selected ? AppIcons.check : AppIcons.autoAwesome,
+                            size: selected ? 11 : 9,
                             color: selected
-                                ? AppColors.onPrimary
+                                ? Colors.white
                                 : AppColors.mutedGray,
                           ),
                         ),
@@ -342,12 +370,15 @@ class _SageTabState extends State<SageTab> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 2),
-                  child: Icon(
-                    AppIcons.autoAwesome,
-                    size: 16,
-                    color: AppColors.primary,
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: ClipOval(
+                    child: Image.asset(
+                      widget.avatar.asset,
+                      width: 20,
+                      height: 20,
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -446,32 +477,17 @@ class _SageTabState extends State<SageTab> {
           ),
         ),
         const SizedBox(height: 8),
-        Pressable(
+        AnimatedCTA(
+          label: _applyLabel,
+          icon: _applyLabel.endsWith('!')
+              ? AppIcons.check
+              : AppIcons.autoAwesome,
+          expanded: true,
+          pulse: !_applyLabel.endsWith('!'),
+          background: _applyLabel.endsWith('!')
+              ? AppColors.secondary
+              : AppColors.primary,
           onTap: _applySmartOrder,
-          pressedScale: 0.98,
-          child: AnimatedContainer(
-            duration: AppDurations.micro,
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            decoration: BoxDecoration(
-              color: _applyLabel.endsWith('!')
-                  ? AppColors.secondary
-                  : AppColors.primary,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.22),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Text(
-              _applyLabel,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.labelLg.copyWith(color: AppColors.onPrimary),
-            ),
-          ),
         ),
       ],
     );
@@ -707,7 +723,8 @@ class _TypingDotsState extends State<_TypingDots>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    )..repeat();
+    );
+    if (!kTestEnvironment) _controller.repeat();
   }
 
   @override

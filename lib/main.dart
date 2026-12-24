@@ -11,6 +11,7 @@ import 'dialogs/punishment_dialog.dart';
 import 'dialogs/sage_chat_sheet.dart';
 import 'models/boss_profile.dart';
 import 'models/quest.dart';
+import 'models/sage_avatar.dart';
 import 'screens/app_blocker_screen.dart';
 import 'screens/arena_tab.dart';
 import 'screens/history_tab.dart';
@@ -79,13 +80,16 @@ class _MainGameShellState extends State<MainGameShell>
   int _gems = 0;
   int _totalDamageDealt = 0;
 
-  // Equipment & Support Buff State
+  // Equipment, Inventory & Support Buff State
   int _weaponLevel = 0;
-  int _armorLevel = 0;
   int _bonusWeaponDamage = 0;
   bool _isRageActive = false;
   bool _isWisdomActive = false;
   bool _weaknessRule = true;
+  int _ragePotions = 0;
+  int _wisdomElixirs = 0;
+  int _meteorScrolls = 0;
+  String _sageAvatarId = 'owl';
 
   // Roulette & Timer State
   static const int _maxCritRollsPerBoss = 2;
@@ -161,10 +165,13 @@ class _MainGameShellState extends State<MainGameShell>
       _bossCurrentHp = loadedState.bossCurrentHp;
       _bossMaxHp = loadedState.bossMaxHp;
       _weaponLevel = loadedState.weaponLevel;
-      _armorLevel = loadedState.armorLevel;
       _bonusWeaponDamage = loadedState.bonusWeaponDamage;
       _isRageActive = loadedState.isRageActive;
       _isWisdomActive = loadedState.isWisdomActive;
+      _ragePotions = loadedState.ragePotions;
+      _wisdomElixirs = loadedState.wisdomElixirs;
+      _meteorScrolls = loadedState.meteorScrolls;
+      _sageAvatarId = loadedState.sageAvatar;
       final hasActiveLockedQuest =
           loadedState.lockedQuestId != null &&
           loadedQuests.any(
@@ -210,13 +217,16 @@ class _MainGameShellState extends State<MainGameShell>
         bossCurrentHp: _bossCurrentHp,
         bossMaxHp: _bossMaxHp,
         weaponLevel: _weaponLevel,
-        armorLevel: _armorLevel,
         bonusWeaponDamage: _bonusWeaponDamage,
         isRageActive: _isRageActive,
         isWisdomActive: _isWisdomActive,
         lockedQuestId: _lockedQuestId,
         critRollsUsed: _critRollsUsed,
         totalDamageDealt: _totalDamageDealt,
+        ragePotions: _ragePotions,
+        wisdomElixirs: _wisdomElixirs,
+        meteorScrolls: _meteorScrolls,
+        sageAvatar: _sageAvatarId,
       ),
     );
   }
@@ -227,10 +237,10 @@ class _MainGameShellState extends State<MainGameShell>
   int get _xpToNextLevel => _playerLevel * 100;
   int get _currentBossGoldReward => 50 + (_bossLevel * 25);
   int get _weaponUpgradeCost => 50 + (_weaponLevel * 35);
-  int get _armorUpgradeCost => 120 + (_armorLevel * 50);
-  int get _armorBonusLp => _armorLevel * 15;
-  int get _playerMaxLp => 100 + _armorBonusLp;
+  int get _playerMaxLp => 100;
   int get _heroAtk => 30 + _bonusWeaponDamage + (_playerLevel * 2);
+  int get _inventoryCount => _ragePotions + _wisdomElixirs + _meteorScrolls;
+  SageAvatar get _sageAvatar => sageAvatarById(_sageAvatarId);
 
   bool _isWeaknessQuest(Quest quest) =>
       _weaknessRule && quest.difficulty == _currentBoss.weakness;
@@ -559,29 +569,8 @@ class _MainGameShellState extends State<MainGameShell>
     );
   }
 
-  void _buyArmorUpgrade() {
-    final cost = _armorUpgradeCost;
-    if (_gold < cost) {
-      _showFeedback('Gold tidak cukup! Kalahkan Boss untuk mendapat Gold.');
-      return;
-    }
-
-    setState(() {
-      _gold -= cost;
-      _armorLevel++;
-    });
-    _saveGameState();
-    _showFeedback(
-      'Armor ditingkatkan ke Lv.${_armorLevel + 1} (+$_armorBonusLp Max LP)!',
-    );
-  }
-
   void _buyRagePotion() {
     const cost = 40;
-    if (_isRageActive) {
-      _showFeedback('Rage Potion sudah aktif untuk quest berikutnya!');
-      return;
-    }
     if (_gold < cost) {
       _showFeedback('Gold tidak cukup (Butuh $cost Gold).');
       return;
@@ -589,43 +578,93 @@ class _MainGameShellState extends State<MainGameShell>
 
     setState(() {
       _gold -= cost;
+      _ragePotions++;
+    });
+    _saveGameState();
+    _showFeedback('Rage Potion disimpan di Inventory! Pakai saat bertarung.');
+  }
+
+  void _buyWisdomElixir() {
+    const cost = 35;
+    if (_gold < cost) {
+      _showFeedback('Gold tidak cukup (Butuh $cost Gold).');
+      return;
+    }
+
+    setState(() {
+      _gold -= cost;
+      _wisdomElixirs++;
+    });
+    _saveGameState();
+    _showFeedback('Wisdom Elixir disimpan di Inventory! Pakai saat bertarung.');
+  }
+
+  void _buyMeteorScroll() {
+    const cost = 65;
+    if (_gold < cost) {
+      _showFeedback('Gold tidak cukup (Butuh $cost Gold).');
+      return;
+    }
+
+    setState(() {
+      _gold -= cost;
+      _meteorScrolls++;
+    });
+    _saveGameState();
+    _showFeedback('Meteor Scroll disimpan di Inventory! Pakai saat bertarung.');
+  }
+
+  void _useRagePotion() {
+    if (_ragePotions <= 0) {
+      _showFeedback('Rage Potion habis. Beli lagi di Shop.');
+      return;
+    }
+    if (_isRageActive) {
+      _showFeedback('Rage Potion sudah aktif untuk quest berikutnya!');
+      return;
+    }
+
+    setState(() {
+      _ragePotions--;
       _isRageActive = true;
     });
     _saveGameState();
     _showFeedback('Rage Potion aktif! Quest berikutnya menghasilkan 2x DMG.');
   }
 
-  void _buyWisdomElixir() {
-    const cost = 35;
+  void _useWisdomElixir() {
+    if (_wisdomElixirs <= 0) {
+      _showFeedback('Wisdom Elixir habis. Beli lagi di Shop.');
+      return;
+    }
     if (_isWisdomActive) {
       _showFeedback('Wisdom Elixir sudah aktif untuk quest berikutnya!');
       return;
     }
-    if (_gold < cost) {
-      _showFeedback('Gold tidak cukup (Butuh $cost Gold).');
-      return;
-    }
 
     setState(() {
-      _gold -= cost;
+      _wisdomElixirs--;
       _isWisdomActive = true;
     });
     _saveGameState();
     _showFeedback('Wisdom Elixir aktif! Quest berikutnya memberi 2x EXP.');
   }
 
-  void _buyMeteorScroll() {
-    const cost = 65;
+  void _useMeteorScroll() {
     const scrollDamage = 50;
-    if (_gold < cost) {
-      _showFeedback('Gold tidak cukup (Butuh $cost Gold).');
+    if (_meteorScrolls <= 0) {
+      _showFeedback('Meteor Scroll habis. Beli lagi di Shop.');
       return;
     }
 
     setState(() {
-      _gold -= cost;
+      _meteorScrolls--;
       _bossCurrentHp = max(0, _bossCurrentHp - scrollDamage);
       _totalDamageDealt += scrollDamage;
+      _lastDamage = scrollDamage;
+      _lastDamageCritical = false;
+      _lastDamageWeakness = false;
+      _damageEventId++;
     });
     _saveGameState();
 
@@ -636,6 +675,15 @@ class _MainGameShellState extends State<MainGameShell>
         'METEOR STRIKE! -$scrollDamage HP ke ${_currentBoss.name}!',
       );
     }
+  }
+
+  void _selectSageAvatar(String id) {
+    if (_sageAvatarId == id) return;
+    setState(() {
+      _sageAvatarId = id;
+    });
+    _saveGameState();
+    _showFeedback('Avatar Sage diganti ke ${sageAvatarById(id).name}!');
   }
 
   Future<void> _openAddQuestDialog() async {
@@ -664,8 +712,9 @@ class _MainGameShellState extends State<MainGameShell>
     return '''
 Waktu sekarang: ${formatDateTime(now)}
 Hero Level: $_playerLevel (XP: $_playerXp/$_xpToNextLevel), Gold: $_gold G, Gems: $_gems
-Senjata: Lv.$_weaponLevel (+$_bonusWeaponDamage DMG), Armor: Lv.$_armorLevel (+$_armorBonusLp LP), Weakness 2x: ${_weaknessRule ? 'Aktif' : 'Tidak'}
+Senjata: Lv.$_weaponLevel (+$_bonusWeaponDamage DMG), Weakness 2x: ${_weaknessRule ? 'Aktif' : 'Tidak'}
 Rage 2x: ${_isRageActive ? 'Aktif' : 'Tidak'}, Wisdom 2x: ${_isWisdomActive ? 'Aktif' : 'Tidak'}
+Inventory: $_ragePotions Rage Potion, $_wisdomElixirs Wisdom Elixir, $_meteorScrolls Meteor Scroll
 Boss Saat Ini: ${_currentBoss.name} Lv.$_bossLevel (Sisa Life Points Boss: $_bossCurrentHp/$_bossMaxHp, Weakness: ${_currentBoss.weakness.label})
 Status App Blocker: ${_isAppsLocked ? 'TERKUNCI ($_blockedAppsCount aplikasi sandera)' : 'Aman'}
 Daftar Quest Aktif (${activeQuests.length}):
@@ -676,6 +725,7 @@ $questSummary
   Future<void> _openSageChat() async {
     await showSageChatSheet(
       context,
+      avatarAsset: _sageAvatar.asset,
       chatHistory: _sageChatHistory,
       gameStateContextBuilder: _buildSageGameStateContext,
     );
@@ -832,12 +882,28 @@ $questSummary
       getWeaponLevel: () => _weaponLevel,
       getBonusWeaponDamage: () => _bonusWeaponDamage,
       getWeaponUpgradeCost: () => _weaponUpgradeCost,
-      getRageActive: () => _isRageActive,
-      getWisdomActive: () => _isWisdomActive,
+      getRagePotions: () => _ragePotions,
+      getWisdomElixirs: () => _wisdomElixirs,
+      getMeteorScrolls: () => _meteorScrolls,
       onBuyWeaponUpgrade: () async => _buyWeaponUpgrade(),
       onBuyRagePotion: () async => _buyRagePotion(),
       onBuyWisdomElixir: () async => _buyWisdomElixir(),
       onBuyMeteorScroll: () async => _buyMeteorScroll(),
+    );
+  }
+
+  void _openInventory() {
+    showInventorySheet(
+      context,
+      getRagePotions: () => _ragePotions,
+      getWisdomElixirs: () => _wisdomElixirs,
+      getMeteorScrolls: () => _meteorScrolls,
+      isRageActive: () => _isRageActive,
+      isWisdomActive: () => _isWisdomActive,
+      onUseRagePotion: () async => _useRagePotion(),
+      onUseWisdomElixir: () async => _useWisdomElixir(),
+      onUseMeteorScroll: () async => _useMeteorScroll(),
+      onOpenShop: _openShop,
     );
   }
 
@@ -858,25 +924,25 @@ $questSummary
           gold: _gold,
           gems: _gems,
           playerLevel: _playerLevel,
-          playerMaxLp: _playerMaxLp,
           weaponLevel: _weaponLevel,
-          armorLevel: _armorLevel,
           bonusWeaponDamage: _bonusWeaponDamage,
           weaponUpgradeCost: _weaponUpgradeCost,
-          armorUpgradeCost: _armorUpgradeCost,
           activeQuestCount: activeQuests.length,
           isRageActive: _isRageActive,
           isWisdomActive: _isWisdomActive,
+          inventoryCount: _inventoryCount,
           onLevelUpWeapon: _buyWeaponUpgrade,
-          onLevelUpArmor: _buyArmorUpgrade,
           onOpenBattle: () => _goToTab(0),
           onOpenSettings: _openSettings,
           onOpenHistory: _openHistory,
+          onOpenInventory: _openInventory,
           onOpenShop: _openShop,
           onOpenDex: _openDex,
         );
       case 2:
         return SageTab(
+          avatar: _sageAvatar,
+          onSelectAvatar: _selectSageAvatar,
           boss: _currentBoss,
           bossLevel: _bossLevel,
           activeQuests: activeQuests,
@@ -900,8 +966,9 @@ $questSummary
           bossMaxHp: _bossMaxHp,
           currentBossGoldReward: _currentBossGoldReward,
           weaponLevel: _weaponLevel,
-          armorLevel: _armorLevel,
           bonusWeaponDamage: _bonusWeaponDamage,
+          sageAvatar: _sageAvatar,
+          inventoryCount: _inventoryCount,
           playerLevel: _playerLevel,
           heroAtk: _heroAtk,
           playerMaxLp: _playerMaxLp,
@@ -923,6 +990,7 @@ $questSummary
           onAddQuest: _openAddQuestDialog,
           onOpenUpgrade: () => _goToTab(1),
           onOpenSage: () => _goToTab(2),
+          onOpenInventory: _openInventory,
           onCompleteQuest: _confirmCompleteQuest,
           onDeleteQuest: (quest) {
             if (quest.isFailed || DateTime.now().isAfter(quest.deadline)) {
@@ -973,10 +1041,15 @@ $questSummary
             opacity: animation,
             child: SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(0.04, 0),
+                begin: const Offset(0.035, 0),
                 end: Offset.zero,
-              ).animate(animation),
-              child: child,
+              ).animate(CurvedAnimation(parent: animation, curve: AppCurves.easeOut)),
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.985, end: 1).animate(
+                  CurvedAnimation(parent: animation, curve: AppCurves.easeOut),
+                ),
+                child: child,
+              ),
             ),
           );
         },
