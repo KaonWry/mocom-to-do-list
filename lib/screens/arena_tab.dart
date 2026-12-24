@@ -214,8 +214,8 @@ class _ArenaTabState extends State<ArenaTab>
                 lp: widget.playerMaxLp,
                 maxLp: widget.playerMaxLp,
                 atk: widget.heroAtk,
-                bonusPercent: (widget.weaponLevel * 5) +
-                    (widget.weaknessRule ? 20 : 0),
+                bonusPercent:
+                    (widget.weaponLevel * 5) + (widget.weaknessRule ? 20 : 0),
               ),
               Expanded(child: _buildBoard(context, bottomInset)),
             ],
@@ -436,11 +436,7 @@ class _ArenaTabState extends State<ArenaTab>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Icon(
-                      AppIcons.schedule,
-                      size: 12,
-                      color: AppColors.primary,
-                    ),
+                    Icon(AppIcons.schedule, size: 12, color: AppColors.primary),
                     const SizedBox(width: 3),
                     _StageCountdown(
                       deadline: widget.activeQuests.isEmpty
@@ -786,13 +782,14 @@ class _ArenaTabState extends State<ArenaTab>
                       const SizedBox(width: 8),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 200),
-                        transitionBuilder: (child, animation) => ScaleTransition(
-                          scale: Tween<double>(
-                            begin: 0.8,
-                            end: 1,
-                          ).animate(animation),
-                          child: child,
-                        ),
+                        transitionBuilder: (child, animation) =>
+                            ScaleTransition(
+                              scale: Tween<double>(
+                                begin: 0.8,
+                                end: 1,
+                              ).animate(animation),
+                              child: child,
+                            ),
                         child: Container(
                           key: ValueKey('count-${widget.activeQuests.length}'),
                           padding: const EdgeInsets.symmetric(
@@ -916,12 +913,7 @@ class _ArenaTabState extends State<ArenaTab>
             child: widget.activeQuests.isEmpty
                 ? _buildEmptyState()
                 : ListView.builder(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      12,
-                      16,
-                      112 + bottomInset,
-                    ),
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 112 + bottomInset),
                     itemCount: widget.activeQuests.length,
                     itemBuilder: (context, index) {
                       final quest = widget.activeQuests[index];
@@ -935,13 +927,13 @@ class _ArenaTabState extends State<ArenaTab>
                               quest.difficulty.damage +
                               widget.bonusWeaponDamage,
                           isCrit: quest.id == widget.lockedQuestId,
-                          isHighlighted:
-                              quest.id == widget.spinningHighlightId,
+                          isHighlighted: quest.id == widget.spinningHighlightId,
                           isWeakness:
                               widget.weaknessRule &&
                               quest.difficulty == widget.boss.weakness,
                           onComplete: () => widget.onCompleteQuest(quest),
-                          onDelete: quest.isFailed ||
+                          onDelete:
+                              quest.isFailed ||
                                   DateTime.now().isAfter(quest.deadline)
                               ? null
                               : () => widget.onDeleteQuest(quest),
@@ -962,7 +954,9 @@ class _ArenaTabState extends State<ArenaTab>
   }) {
     final label = widget.isSpinning
         ? 'Rolling...'
-        : (locked ? 'Crit Locked' : 'Crit $remainingRolls/${widget.maxCritRolls} Roll');
+        : (locked
+              ? 'Crit Locked'
+              : 'Crit $remainingRolls/${widget.maxCritRolls} Roll');
     return Pressable(
       onTap: canSpin ? widget.onSpinRoulette : null,
       child: Opacity(
@@ -1127,9 +1121,7 @@ class _StageCountdownState extends State<_StageCountdown> {
   Widget build(BuildContext context) {
     return Text(
       formatCountdown(widget.deadline),
-      style: AppTextStyles.monoSm.copyWith(
-        fontFeatures: kTabularFigures,
-      ),
+      style: AppTextStyles.monoSm.copyWith(fontFeatures: kTabularFigures),
     );
   }
 }
@@ -1142,7 +1134,7 @@ class _SpeechBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 6),
+      padding: const EdgeInsets.only(top: 50, bottom: 6),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -1362,9 +1354,7 @@ class _QuestCard extends StatelessWidget {
           border: Border.all(
             color: isCrit
                 ? AppColors.coinGold
-                : (isHighlighted
-                      ? AppColors.coinGold
-                      : Colors.transparent),
+                : (isHighlighted ? AppColors.coinGold : Colors.transparent),
             width: 1.6,
           ),
           boxShadow: [
@@ -1600,17 +1590,10 @@ class _DockButton extends StatelessWidget {
                       ? Padding(
                           padding: const EdgeInsets.all(2),
                           child: ClipOval(
-                            child: Image.asset(
-                              avatarAsset!,
-                              fit: BoxFit.cover,
-                            ),
+                            child: Image.asset(avatarAsset!, fit: BoxFit.cover),
                           ),
                         )
-                      : Icon(
-                          icon,
-                          size: active ? 23 : 19,
-                          color: foreground,
-                        ),
+                      : Icon(icon, size: active ? 23 : 19, color: foreground),
                 ),
                 if (showDot)
                   Positioned(
