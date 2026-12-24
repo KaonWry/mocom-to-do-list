@@ -211,8 +211,6 @@ class _ArenaTabState extends State<ArenaTab>
                 child: _buildStage(context, arenaHeight, normalMotion),
               ),
               _StatStrip(
-                lp: widget.playerMaxLp,
-                maxLp: widget.playerMaxLp,
                 atk: widget.heroAtk,
                 bonusPercent:
                     (widget.weaponLevel * 5) + (widget.weaknessRule ? 20 : 0),
@@ -1232,17 +1230,10 @@ class _AnimatedBar extends StatelessWidget {
 }
 
 class _StatStrip extends StatelessWidget {
-  final int lp;
-  final int maxLp;
   final int atk;
   final int bonusPercent;
 
-  const _StatStrip({
-    required this.lp,
-    required this.maxLp,
-    required this.atk,
-    required this.bonusPercent,
-  });
+  const _StatStrip({required this.atk, required this.bonusPercent});
 
   Widget _pill(IconData icon, Color color, String label) {
     return Container(
@@ -1286,14 +1277,6 @@ class _StatStrip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(
-            child: _pill(
-              AppIcons.favorite,
-              AppColors.coralHeart,
-              'LP $lp/$maxLp',
-            ),
-          ),
-          const SizedBox(width: 8),
           Expanded(
             child: _pill(AppIcons.swords, AppColors.sageTeal, 'ATK $atk'),
           ),
